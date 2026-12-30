@@ -13,6 +13,7 @@ export default defineConfig({
       "/creator/": "http://localhost:3001",
       "/uploads": "http://localhost:3001",
       "/courses": "http://localhost:3001",
+      "/quiz": "http://localhost:3001",
     },
   },
 });

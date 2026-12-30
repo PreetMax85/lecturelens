@@ -5,7 +5,9 @@ const { rateLimit } = require("express-rate-limit");
 
 const { handleChat } = require("./chat");
 const { embedText } = require("./local-embed");
-const { loadCourse } = require("./course");
+const mainCourse = require("./course");
+const { buildQuiz } = require("./quiz");
+const { generate } = require("./gemini");
 const { createAnalytics } = require("./analytics/routes");
 const { createStore } = require("./analytics/store");
 const { createCourseRoutes } = require("./courses/routes");
@@ -71,7 +73,8 @@ function analyticsFromEnv() {
 
 function createApp({
   chat = {},
-  course = loadCourse,
+  course = mainCourse.loadCourse,
+  lessonChunks = mainCourse.lessonChunks,
   analytics = analyticsFromEnv(),
   // Public uploads spend the owner's quota and memory, so they are opt-in.
   uploads = { enabled: process.env.COURSE_UPLOADS === "true" },
@@ -143,6 +146,27 @@ function createApp({
       const result = await handleChat(request.message, request.history, { ...chat, emit });
       return { ...result, answerId: record(request.message, result) };
     });
+  });
+
+  // One quiz per lesson, kept once written. Held as a promise so two students
+  // asking together make one model call.
+  const quizzes = new Map();
+  app.post("/quiz", chatLimiter, dailyLimiter, async (req, res) => {
+    const { module, lesson } = req.body ?? {};
+    const key = JSON.stringify([module, lesson]);
+    try {
+      if (!quizzes.has(key)) {
+        const chunks = await lessonChunks(module, lesson);
+        if (!chunks.length) return res.status(404).json({ error: "That lesson isn't in the course." });
+        const quiz = buildQuiz(chunks, chat.llm || generate);
+        quizzes.set(key, quiz);
+        quiz.catch(() => quizzes.delete(key));
+      }
+      res.json({ questions: await quizzes.get(key) });
+    } catch (err) {
+      console.error("[/quiz] error:", err.message);
+      res.status(500).json({ error: "Couldn't write a quiz for this lesson. Try again." });
+    }
   });
 
   // Title, starter questions and lesson lengths. Cached after the first load.

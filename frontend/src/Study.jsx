@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Brand from "./Brand.jsx";
 import CourseStrip from "./CourseStrip.jsx";
 import Outline from "./Outline.jsx";
+import Quiz from "./Quiz.jsx";
 import Reply from "./Reply.jsx";
 import SourcePanel from "./SourcePanel.jsx";
 import { ThemeToggle } from "./theme.jsx";
@@ -20,6 +21,8 @@ export default function Study({ serverStatus, chat, course, uploaded }) {
   const [input, setInput] = useState("");
   const [source, setSource] = useState(null);
   const [outlineOpen, setOutlineOpen] = useState(false);
+  // The lesson being quizzed, shown in place of the conversation.
+  const [quiz, setQuiz] = useState(null);
   const inputRef = useRef(null);
   const bottomRef = useRef(null);
   const listRef = useRef(null);
@@ -67,7 +70,19 @@ export default function Study({ serverStatus, chat, course, uploaded }) {
     outlineButtonRef.current?.focus();
   }
 
+  function startQuiz(lesson) {
+    setQuiz(lesson);
+    setOutlineOpen(false);
+  }
+
+  function endQuiz() {
+    setQuiz(null);
+    // After the conversation is back on screen.
+    requestAnimationFrame(() => inputRef.current.focus());
+  }
+
   function pickLesson(lesson) {
+    setQuiz(null);
     // A question already being typed is kept, and pointed at the lesson.
     setInput((draft) =>
       draft.trim()
@@ -139,13 +154,21 @@ export default function Study({ serverStatus, chat, course, uploaded }) {
             </button>
           </div>
           {course.lessons.length ? (
-            <Outline lessons={course.lessons} moments={moments} onPick={pickLesson} />
+            <Outline
+              lessons={course.lessons}
+              moments={moments}
+              onPick={pickLesson}
+              onQuiz={uploaded ? undefined : startQuiz}
+            />
           ) : (
             <p className="note">{course.unavailable ? "The outline isn't available right now." : "Loading…"}</p>
           )}
         </nav>
 
-        <main className="conversation">
+        <main className={quiz ? "conversation quizzing" : "conversation"}>
+          {quiz && (
+            <Quiz key={`${quiz.module}|${quiz.lesson}`} lesson={quiz} onOpenSource={setSource} onClose={endQuiz} />
+          )}
           {serverStatus === "waking" && (
             <p className="banner" role="status">
               Waking up the server. The free hosting tier sleeps when idle, so this can take up to a minute. You can

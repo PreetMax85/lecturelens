@@ -50,7 +50,23 @@ function fakeAnswer(prompt) {
   return answer;
 }
 
+// One question per excerpt, built from its first words.
+function fakeQuiz(prompt) {
+  const excerpts = [...prompt.matchAll(/^\[(\d+)\] (.+?[.?!])/gm)].slice(0, 4);
+  return JSON.stringify(
+    excerpts.map(([, n, sentence], i) => {
+      const options = ["It is never mentioned", "Only on Tuesdays", "The opposite is true"];
+      options.splice(i % 4, 0, sentence.slice(0, 100));
+      return { question: `Which of these is said in part ${n}?`, options, answer: i % 4, excerpt: Number(n) };
+    })
+  );
+}
+
 async function llm(prompt, { systemInstruction, onText } = {}) {
+  if (systemInstruction?.startsWith("You write quiz")) {
+    await sleep(DELTA_MS * 15);
+    return fakeQuiz(prompt);
+  }
   if (systemInstruction) return /pasta/i.test(prompt) ? "REJECT" : "ALLOW";
   const answer = fakeAnswer(prompt);
   const pieces = answer.match(/[\s\S]{1,12}/g);
@@ -96,5 +112,6 @@ const embedBatch = async (texts) => {
   return Promise.all(texts.map(embed));
 };
 const uploads = { enabled: true, embed, embedBatch };
-app.use(createApp({ chat: { llm, retrieve }, course, analytics, uploads }));
+const lessonChunks = async (module, lesson) => chunks.filter((c) => c.module === module && c.lesson === lesson);
+app.use(createApp({ chat: { llm, retrieve }, course, lessonChunks, analytics, uploads }));
 start(app);
