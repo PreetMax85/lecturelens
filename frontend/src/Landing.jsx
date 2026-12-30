@@ -16,6 +16,7 @@ export default function Landing() {
       <header className="topbar">
         <Brand />
         <div className="topbar-actions">
+          <a href="#/creator">For creators</a>
           <a href="https://github.com/PreetMax85/lecturelens">Source code</a>
           <ThemeToggle />
         </div>
@@ -75,6 +76,11 @@ export default function Landing() {
             </dd>
             <dt>It says when the course doesn't cover something</dt>
             <dd>And it turns away questions that have nothing to do with the course.</dd>
+            <dt>It shows creators where students struggle</dt>
+            <dd>
+              Which lessons get asked about, which questions were answered badly and which lessons students go back
+              to. <a href="#/creator">See the dashboard with sample data</a>.
+            </dd>
             <dt>It is measured, including the misses</dt>
             <dd>
               On 38 labelled questions about the React Native course, the exact passage was among the excerpts

@@ -56,8 +56,13 @@ function Sources({ sources, onOpenSource }) {
   );
 }
 
-export default function Reply({ message, waking, onOpenSource, onRetry }) {
-  const { content, sources = [], pending, failed, limited, stopped, unverified } = message;
+const VOTES = [
+  ["up", "Helpful", "M7 10v10H4V10zm0 0 4-7c2 0 3 1 2.5 3L13 9h6c1.5 0 2.3 1 2 2.5l-1.5 7c-.3 1-1 1.5-2 1.5H7"],
+  ["down", "Not helpful", "M7 14V4H4v10zm0 0 4 7c2 0 3-1 2.5-3L13 15h6c1.5 0 2.3-1 2-2.5l-1.5-7c-.3-1-1-1.5-2-1.5H7"],
+];
+
+export default function Reply({ message, waking, onOpenSource, onRetry, onRate }) {
+  const { content, sources = [], pending, failed, limited, stopped, unverified, answerId, vote } = message;
   // ranges of one compound citation share its text, so count distinct texts
   const unverifiedCount = new Set(unverified?.map((u) => u.text)).size;
 
@@ -94,6 +99,22 @@ export default function Reply({ message, waking, onOpenSource, onRetry }) {
       {!pending && (
         <div className="reply-actions">
           {content && <CopyButton text={content} />}
+          {answerId &&
+            VOTES.map(([value, label, path]) => (
+              <button
+                type="button"
+                key={value}
+                className="quiet vote"
+                aria-label={label}
+                title={label}
+                aria-pressed={vote === value}
+                onClick={() => onRate(answerId, value)}
+              >
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                  <path d={path} />
+                </svg>
+              </button>
+            ))}
           {stopped && onRetry && (
             <button type="button" className="quiet" onClick={onRetry}>
               Ask again

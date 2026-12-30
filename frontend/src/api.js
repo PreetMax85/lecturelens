@@ -2,6 +2,15 @@ import { createSseParser } from "./sse.js";
 
 export const API_BASE = import.meta.env?.VITE_API_URL || "";
 
+export async function post(path, body) {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+}
+
 // Posts a question to a streaming chat endpoint and hands each server-sent
 // event to onEvent as it arrives: "sources", "delta" (a piece of the answer),
 // then "done" or "error". Resolves once the stream ends.

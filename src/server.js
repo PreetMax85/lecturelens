@@ -6,6 +6,8 @@ const { rateLimit } = require("express-rate-limit");
 const { handleChat } = require("./chat");
 const { embedText } = require("./local-embed");
 const { loadCourse } = require("./course");
+const { createAnalytics } = require("./analytics/routes");
+const { createStore } = require("./analytics/store");
 
 const MAX_MESSAGE_CHARS = 2000;
 
@@ -35,7 +37,15 @@ function readChatRequest(req, res) {
 
 // `chat` is passed through to handleChat, so scripts/fake-server.js can run
 // these routes against a fake LLM and vector store.
-function createApp({ chat = {}, course = loadCourse } = {}) {
+function analyticsFromEnv() {
+  return {
+    store: createStore({ file: process.env.ANALYTICS_FILE || null }),
+    creatorToken: process.env.CREATOR_TOKEN,
+    storeQuestions: process.env.ANALYTICS_STORE_QUESTIONS === "true",
+  };
+}
+
+function createApp({ chat = {}, course = loadCourse, analytics = analyticsFromEnv() } = {}) {
   const app = express();
   // Single proxy (Render) in front of the app, so per-IP limiting sees the
   // real client IP instead of the proxy's. Must be a number, never `true`.
@@ -70,12 +80,16 @@ function createApp({ chat = {}, course = loadCourse } = {}) {
     message: { error: "Daily question budget reached — try again tomorrow." },
   });
 
+  const { router, record } = createAnalytics(analytics);
+  app.use(router);
+
   app.post("/chat", chatLimiter, dailyLimiter, async (req, res) => {
     const request = readChatRequest(req, res);
     if (!request) return;
 
     try {
-      res.json(await handleChat(request.message, request.history, chat));
+      const result = await handleChat(request.message, request.history, chat);
+      res.json({ ...result, answerId: record(request.message, result) });
     } catch (err) {
       console.error("[/chat] error:", err);
       res.status(500).json({ error: "Something went wrong answering that." });
@@ -102,7 +116,7 @@ function createApp({ chat = {}, course = loadCourse } = {}) {
 
     try {
       const result = await handleChat(request.message, request.history, { ...chat, emit: send });
-      send({ type: "done", ...result });
+      send({ type: "done", ...result, answerId: record(request.message, result) });
     } catch (err) {
       console.error("[/chat/stream] error:", err);
       send({ type: "error", error: "Something went wrong answering that." });

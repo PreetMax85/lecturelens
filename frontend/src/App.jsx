@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from "react";
+import Creator from "./Creator.jsx";
 import Landing from "./Landing.jsx";
 import Study from "./Study.jsx";
 import { useChat } from "./useChat.js";
 import { useServerStatus } from "./useServerStatus.js";
+
+const TITLES = {
+  "": "LectureLens: ask a course, land on the minute",
+  "#/study": "Study · LectureLens",
+  "#/creator": "For creators · LectureLens",
+};
 
 // Pages live in the address after "#", which needs no server-side routing.
 function useRoute() {
@@ -24,16 +31,17 @@ export default function App() {
   const serverStatus = useServerStatus();
   // Held here so leaving the workspace mid-answer doesn't lose it.
   const chat = useChat({ storageKey: "lecturelens_chat_history" });
-  const study = route === "#/study";
+  const title = TITLES[route] || TITLES[""];
 
   // A new page gets its own tab title, and the keyboard starts at its top.
   const shown = useRef(route);
   useEffect(() => {
-    document.title = study ? "Study · LectureLens" : "LectureLens: ask a course, land on the minute";
+    document.title = title;
     if (shown.current === route) return;
     shown.current = route;
     document.querySelector(".brand")?.focus();
-  }, [route, study]);
+  }, [route, title]);
 
-  return study ? <Study serverStatus={serverStatus} chat={chat} /> : <Landing />;
+  if (route === "#/study") return <Study serverStatus={serverStatus} chat={chat} />;
+  return route === "#/creator" ? <Creator /> : <Landing />;
 }

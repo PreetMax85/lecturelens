@@ -1,0 +1,25 @@
+{
+  "totals": { "questions": 128, "up": 61, "down": 9, "poor": 23 },
+  "topics": [
+    { "module": "Module 1", "lesson": "DNS turns names into addresses", "count": 34 },
+    { "module": "Module 2", "lesson": "CSS decides how it looks", "count": 29 },
+    { "module": "Module 1", "lesson": "HTTP requests and responses", "count": 24 },
+    { "module": "Module 2", "lesson": "JavaScript makes it respond", "count": 19 },
+    { "module": "Module 1", "lesson": "What happens when you type a URL", "count": 13 },
+    { "module": "Module 2", "lesson": "HTML gives the page structure", "count": 9 }
+  ],
+  "revisited": [
+    { "module": "Module 2", "lesson": "CSS decides how it looks", "count": 41 },
+    { "module": "Module 1", "lesson": "DNS turns names into addresses", "count": 26 },
+    { "module": "Module 2", "lesson": "JavaScript makes it respond", "count": 15 },
+    { "module": "Module 1", "lesson": "HTTP requests and responses", "count": 11 }
+  ],
+  "trouble": [
+    { "at": null, "question": "How do I set up HTTPS certificates on my own server?", "lesson": { "module": "Module 1", "lesson": "What happens when you type a URL" }, "reasons": ["declined"] },
+    { "at": null, "question": "Why is my flexbox item not centring vertically?", "lesson": { "module": "Module 2", "lesson": "CSS decides how it looks" }, "reasons": ["thumbs down"] },
+    { "at": null, "question": "Is a cookie the same as local storage?", "lesson": { "module": "Module 1", "lesson": "HTTP requests and responses" }, "reasons": ["weak"] },
+    { "at": null, "question": "What is the difference between defer and async?", "lesson": null, "reasons": ["declined"] },
+    { "at": null, "question": "When does a promise actually run?", "lesson": { "module": "Module 2", "lesson": "JavaScript makes it respond" }, "reasons": ["unverified", "thumbs down"] }
+  ],
+  "storesQuestions": true
+}
