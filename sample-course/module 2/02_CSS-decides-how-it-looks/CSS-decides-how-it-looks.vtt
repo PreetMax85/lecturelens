@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:01.000 --> 00:00:05.313
+With structure in place, CSS decides how it looks.
+
+00:00:05.613 --> 00:00:08.622
+A style rule has two halves.
+
+00:00:08.922 --> 00:00:14.974
+The selector picks elements, and the declarations say what to do with them.
+
+00:00:15.274 --> 00:00:20.022
+When two rules disagree, the browser needs a tie breaker.
+
+00:00:20.322 --> 00:00:27.244
+More specific selectors win, and if they are equally specific, the one written later wins.
+
+00:00:27.544 --> 00:00:30.987
+That whole process is called the cascade.
+
+00:00:31.287 --> 00:00:33.861
+Every element is a box.
+
+00:00:34.161 --> 00:00:41.083
+From the inside out there is the content, then padding, then the border, then margin.
+
+00:00:41.383 --> 00:00:46.566
+Most layout confusion comes from forgetting which of those you changed.
+
+00:00:46.866 --> 00:00:51.614
+For arranging boxes, two tools do most of the work.
+
+00:00:51.914 --> 00:00:57.531
+Flexbox lays things out along one line, a row or a column.
+
+00:00:57.831 --> 00:01:03.448
+Grid lays things out in rows and columns at the same time.
+
+00:01:03.748 --> 00:01:13.713
+To centre something with flexbox, make the parent a flex container, then set justify content to center and align items to center.
+
+00:01:14.013 --> 00:01:20.065
+A page has to work on a phone and on a wide screen.
+
+00:01:20.365 --> 00:01:27.287
+Media queries let you change the rules when the screen is narrower than some width.
+
+00:01:27.587 --> 00:01:37.987
+Prefer relative units like rem for text, so that a reader who enlarges their browser font gets larger text on your site too.
+
+00:01:38.287 --> 00:01:39.991
+Colour needs contrast.
+
+00:01:40.291 --> 00:01:49.821
+Pale grey text on white may look elegant to you and be unreadable to someone in sunlight or with low vision.

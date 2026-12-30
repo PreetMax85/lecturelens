@@ -1,0 +1,76 @@
+WEBVTT
+
+00:00:01.000 --> 00:00:07.052
+Let's start with the question that the whole of this course hangs on.
+
+00:00:07.352 --> 00:00:13.404
+You type an address into a browser, press enter, and a page appears.
+
+00:00:13.704 --> 00:00:16.278
+What actually happened in between?
+
+00:00:16.578 --> 00:00:19.587
+An address has a few parts.
+
+00:00:19.887 --> 00:00:27.244
+First comes the scheme, usually https, which says how the two sides are going to talk.
+
+00:00:27.544 --> 00:00:33.596
+Then comes the host name, which says who you want to talk to.
+
+00:00:33.896 --> 00:00:39.513
+After that comes the path, which says what you want from them.
+
+00:00:39.813 --> 00:00:43.691
+Your browser cannot send anything to a name.
+
+00:00:43.991 --> 00:00:46.130
+Networks deliver to numbers.
+
+00:00:46.430 --> 00:00:56.395
+So the first job is to turn the host name into an IP address, and that job is called a DNS lookup.
+
+00:00:56.695 --> 00:01:01.008
+We will spend the whole next lesson on it.
+
+00:01:01.308 --> 00:01:07.360
+Once the browser has a number, it opens a connection to that machine.
+
+00:01:07.660 --> 00:01:15.451
+If the scheme is https, the two sides also agree on encryption before any page data moves.
+
+00:01:15.751 --> 00:01:18.760
+Then the browser sends a request.
+
+00:01:19.060 --> 00:01:23.373
+A request is just a short piece of text.
+
+00:01:23.673 --> 00:01:31.030
+It says get this path, from this host, and here is a little information about me.
+
+00:01:31.330 --> 00:01:37.382
+The server reads it, decides what to send, and answers with a response.
+
+00:01:37.682 --> 00:01:43.299
+The response has a status code, some headers, and usually a body.
+
+00:01:43.599 --> 00:01:47.477
+For a web page, the body is HTML.
+
+00:01:47.777 --> 00:01:52.090
+The browser reads that HTML from top to bottom.
+
+00:01:52.390 --> 00:02:03.225
+As it reads, it finds other things it needs, like style sheets, scripts and images, and it sends a new request for each one.
+
+00:02:03.525 --> 00:02:07.838
+So a single page is rarely a single request.
+
+00:02:08.138 --> 00:02:20.712
+Opening one page can easily mean dozens of small conversations, and that is why speed on the web is mostly about asking for less, and asking fewer times.
+
+00:02:21.012 --> 00:02:26.195
+If you remember one thing from this lesson, remember the order.
+
+00:02:26.495 --> 00:02:30.373
+Look up the number, connect, request, respond, render.

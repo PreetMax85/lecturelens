@@ -11,6 +11,7 @@
     "ingest": "node src/ingest.js",
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
+    "dev:fake": "node scripts/fake-server.js",
     "eval": "node eval/run.js",
     "perf": "node eval/perf.js",
     "eval:guardrail": "node eval/guardrail.js",

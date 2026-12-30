@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:01.000 --> 00:00:05.313
+The response has arrived and the body is HTML.
+
+00:00:05.613 --> 00:00:08.622
+HTML is not a programming language.
+
+00:00:08.922 --> 00:00:13.235
+It describes what each piece of a page is.
+
+00:00:13.535 --> 00:00:16.109
+You wrap text in tags.
+
+00:00:16.409 --> 00:00:20.287
+A heading tag says this is a heading.
+
+00:00:20.587 --> 00:00:24.465
+A paragraph tag says this is a paragraph.
+
+00:00:24.765 --> 00:00:28.643
+A list tag says these items belong together.
+
+00:00:28.943 --> 00:00:36.734
+The browser turns those tags into a tree of objects called the document object model, or DOM.
+
+00:00:37.034 --> 00:00:43.086
+Every element is a node, and elements inside other elements are its children.
+
+00:00:43.386 --> 00:00:49.438
+The tree matters because both of the other two languages work on it.
+
+00:00:49.738 --> 00:00:56.660
+CSS chooses nodes in order to style them, and JavaScript changes nodes while you watch.
+
+00:00:56.960 --> 00:01:00.403
+Choose tags for meaning, not for looks.
+
+00:01:00.703 --> 00:01:04.581
+If something is a button, use a button.
+
+00:01:04.881 --> 00:01:11.368
+You get keyboard support and screen reader support without writing a line of code.
+
+00:01:11.668 --> 00:01:23.807
+A div with a click handler looks like a button to your eyes, but a keyboard cannot reach it, and a screen reader does not announce it.
+
+00:01:24.107 --> 00:01:29.724
+Images need an alt attribute that says what the picture is for.
+
+00:01:30.024 --> 00:01:32.598
+Form fields need a label.
+
+00:01:32.898 --> 00:01:40.255
+These are small habits, and they decide whether some people can use your page at all.
+
+00:01:40.555 --> 00:01:43.129
+Headings should form an outline.
+
+00:01:43.429 --> 00:01:47.307
+One main heading, then sections, then sub sections.
+
+00:01:47.607 --> 00:01:54.964
+People who cannot see the page often jump from heading to heading to find their way.

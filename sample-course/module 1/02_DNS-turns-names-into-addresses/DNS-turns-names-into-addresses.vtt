@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:01.000 --> 00:00:07.487
+Last time we said the browser needs a number before it can send anything.
+
+00:00:07.787 --> 00:00:13.404
+The system that finds that number is DNS, the domain name system.
+
+00:00:13.704 --> 00:00:25.843
+Think of it as a phone book that is split across thousands of machines, so that no single computer has to know every name in the world.
+
+00:00:26.143 --> 00:00:29.586
+Your computer first checks its own memory.
+
+00:00:29.886 --> 00:00:36.373
+If it looked this name up a few minutes ago, it reuses the answer.
+
+00:00:36.673 --> 00:00:42.725
+This is called caching, and you will see it everywhere on the web.
+
+00:00:43.025 --> 00:00:48.208
+If there is no cached answer, your computer asks a resolver.
+
+00:00:48.508 --> 00:00:55.430
+That is usually run by your internet provider, or by a public service you chose.
+
+00:00:55.730 --> 00:00:58.304
+The resolver does the legwork.
+
+00:00:58.604 --> 00:01:05.961
+It asks a root server who is in charge of the ending, such as dot org.
+
+00:01:06.261 --> 00:01:12.313
+Then it asks that server who is in charge of the particular domain.
+
+00:01:12.613 --> 00:01:17.796
+Finally it asks the domain's own name server for the address.
+
+00:01:18.096 --> 00:01:21.974
+Every answer comes with a time to live.
+
+00:01:22.274 --> 00:01:31.370
+It is a number of seconds that says how long you are allowed to remember the answer before asking again.
+
+00:01:31.670 --> 00:01:38.592
+This is why changing where a domain points does not take effect everywhere at once.
+
+00:01:38.892 --> 00:01:45.379
+Old answers are still sitting in caches until their time to live runs out.
+
+00:01:45.679 --> 00:01:49.122
+There are a few kinds of record.
+
+00:01:49.422 --> 00:01:52.865
+An A record gives an IPv4 address.
+
+00:01:53.165 --> 00:01:57.043
+A quad A record gives an IPv6 address.
+
+00:01:57.343 --> 00:02:05.569
+A CNAME record says this name is really another name, so go and look that one up instead.
+
+00:02:05.869 --> 00:02:17.573
+When a site is unreachable for you but works for a friend, a stale or broken DNS answer is one of the first things worth checking.

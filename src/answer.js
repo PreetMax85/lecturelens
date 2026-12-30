@@ -4,6 +4,7 @@ const { search } = require("./qdrant");
 const { formatTimestamp } = require("./chunker");
 const { formatHistory } = require("./history-format");
 const { verifyCitations } = require("./citations");
+const { excerptOf } = require("./excerpt");
 const { NOOP_TRACE } = require("./trace");
 
 function buildContext(results) {
@@ -211,6 +212,7 @@ function toSources(results) {
       lesson: r.payload.lesson,
       timestamp: endTs && endTs !== startTs ? `${startTs} – ${endTs}` : startTs,
       score: r.score,
+      excerpt: excerptOf(r.payload.text),
     };
   });
 }
