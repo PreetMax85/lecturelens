@@ -71,18 +71,19 @@ export default function Study({ serverStatus, chat, course, uploaded }) {
   }
 
   function startQuiz(lesson) {
-    setQuiz(lesson);
+    // A new object each time, so choosing the open lesson again refocuses it.
+    setQuiz({ ...lesson });
     setOutlineOpen(false);
   }
 
-  function endQuiz() {
+  // Leaves any quiz. The question box can take focus only once it is back on
+  // screen.
+  function toQuestionBox() {
     setQuiz(null);
-    // After the conversation is back on screen.
     requestAnimationFrame(() => inputRef.current.focus());
   }
 
   function pickLesson(lesson) {
-    setQuiz(null);
     // A question already being typed is kept, and pointed at the lesson.
     setInput((draft) =>
       draft.trim()
@@ -90,7 +91,7 @@ export default function Study({ serverStatus, chat, course, uploaded }) {
         : `What does the lesson “${lesson.lesson}” cover?`
     );
     setOutlineOpen(false);
-    inputRef.current?.focus();
+    toQuestionBox();
   }
 
   const waiting = course.unavailable
@@ -99,7 +100,7 @@ export default function Study({ serverStatus, chat, course, uploaded }) {
 
   return (
     <div className="study">
-      <button type="button" className="skip" onClick={() => inputRef.current?.focus()}>
+      <button type="button" className="skip" onClick={toQuestionBox}>
         Skip to the question box
       </button>
       <header className="topbar">
@@ -125,7 +126,7 @@ export default function Study({ serverStatus, chat, course, uploaded }) {
               onClick={() => {
                 clear();
                 setSource(null);
-                inputRef.current.focus();
+                toQuestionBox();
               }}
             >
               Clear
@@ -167,7 +168,7 @@ export default function Study({ serverStatus, chat, course, uploaded }) {
 
         <main className={quiz ? "conversation quizzing" : "conversation"}>
           {quiz && (
-            <Quiz key={`${quiz.module}|${quiz.lesson}`} lesson={quiz} onOpenSource={setSource} onClose={endQuiz} />
+            <Quiz key={`${quiz.module}|${quiz.lesson}`} lesson={quiz} onOpenSource={setSource} onClose={toQuestionBox} />
           )}
           {serverStatus === "waking" && (
             <p className="banner" role="status">

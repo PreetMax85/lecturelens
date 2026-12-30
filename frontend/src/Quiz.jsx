@@ -2,8 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { request } from "./courses.js";
 
 function Question({ number, data, onOpenSource }) {
+  // Choosing and checking are separate, so arrowing through the options from
+  // the keyboard does not submit one.
   const [picked, setPicked] = useState(null);
-  const answered = picked !== null;
+  const [checked, setChecked] = useState(false);
+  const resultRef = useRef(null);
+
+  // The button that had focus is replaced by the result.
+  useEffect(() => {
+    if (checked) resultRef.current.focus();
+  }, [checked]);
 
   return (
     <fieldset className="quiz-question">
@@ -11,29 +19,36 @@ function Question({ number, data, onOpenSource }) {
         {number}. {data.question}
       </legend>
       {data.options.map((option, i) => {
-        const verdict = answered && i === data.answer ? "right" : answered && i === picked ? "wrong" : "";
+        const verdict = checked && i === data.answer ? "right" : checked && i === picked ? "wrong" : "";
         return (
           <label key={i} className={verdict}>
             <input
               type="radio"
               name={`q${number}`}
               checked={picked === i}
-              disabled={answered && picked !== i}
-              onChange={() => !answered && setPicked(i)}
+              disabled={checked && picked !== i}
+              onChange={() => !checked && setPicked(i)}
             />
             <span>{option}</span>
             {verdict && <small>{verdict === "right" ? "Correct answer" : "Your answer"}</small>}
           </label>
         );
       })}
-      <p role="status">
-        {answered && (picked === data.answer ? "That's right. " : "Not quite. ")}
-        {answered && (
+      {!checked && (
+        <button type="button" className="quiet" disabled={picked === null} onClick={() => setChecked(true)}>
+          Check answer
+        </button>
+      )}
+      {checked && (
+        <p>
+          <span ref={resultRef} tabIndex={-1}>
+            {picked === data.answer ? "That's right. " : "Not quite. "}
+          </span>
           <button type="button" className="quiet" onClick={() => onOpenSource({ ...data.source, verified: true })}>
             Where it's taught: <span className="source-range-inline">{data.source.timestamp}</span>
           </button>
-        )}
-      </p>
+        </p>
+      )}
     </fieldset>
   );
 }
@@ -44,7 +59,8 @@ export default function Quiz({ lesson, onOpenSource, onClose }) {
   const [attempt, setAttempt] = useState(0);
   const headingRef = useRef(null);
 
-  useEffect(() => headingRef.current.focus(), []);
+  // Also when the same lesson is chosen again.
+  useEffect(() => headingRef.current.focus(), [lesson]);
 
   useEffect(() => {
     let cancelled = false;
@@ -71,11 +87,18 @@ export default function Quiz({ lesson, onOpenSource, onClose }) {
           {lesson.lesson}
         </h2>
         <p className="note">Written by a model from this lesson, so check anything that looks off.</p>
-        {!questions && !problem && <p role="status">Writing the questions…</p>}
+        <p role="status" className={questions ? "sr-only" : undefined}>
+          {!questions && !problem && "Writing the questions…"}
+          {questions && `${questions.length} questions ready.`}
+        </p>
         {problem && (
           <div className="notice" role="alert">
             <p>{problem}</p>
-            <button type="button" className="quiet" onClick={() => setAttempt(attempt + 1)}>
+            <button type="button" className="quiet" onClick={() => {
+                headingRef.current.focus();
+                setAttempt(attempt + 1);
+              }}
+            >
               Try again
             </button>
           </div>

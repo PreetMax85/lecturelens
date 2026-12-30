@@ -148,21 +148,32 @@ function createApp({
     });
   });
 
-  // One quiz per lesson, kept once written. Held as a promise so two students
-  // asking together make one model call.
+  // One quiz per lesson, kept once written. Held as a promise, chunk load and
+  // all, so students asking together make one model call.
   const quizzes = new Map();
-  app.post("/quiz", chatLimiter, dailyLimiter, async (req, res) => {
-    const { module, lesson } = req.body ?? {};
-    const key = JSON.stringify([module, lesson]);
+  const quizKey = (req) => JSON.stringify([req.body?.module, req.body?.lesson]);
+  // The chat limits protect the model quota, so only writing a quiz counts
+  // against them. Serving a kept one costs nothing.
+  const unlessKept = (limiter) => (req, res, next) =>
+    quizzes.has(quizKey(req)) ? next() : limiter(req, res, next);
+
+  async function writeQuiz({ module, lesson }) {
+    const chunks = await lessonChunks(module, lesson);
+    return chunks.length ? buildQuiz(chunks, chat.llm || generate) : null;
+  }
+
+  app.post("/quiz", unlessKept(chatLimiter), unlessKept(dailyLimiter), async (req, res) => {
+    const key = quizKey(req);
+    if (!quizzes.has(key)) {
+      const written = writeQuiz(req.body ?? {});
+      quizzes.set(key, written);
+      // Neither a failure nor a missing lesson is kept.
+      written.then((q) => q || quizzes.delete(key), () => quizzes.delete(key));
+    }
     try {
-      if (!quizzes.has(key)) {
-        const chunks = await lessonChunks(module, lesson);
-        if (!chunks.length) return res.status(404).json({ error: "That lesson isn't in the course." });
-        const quiz = buildQuiz(chunks, chat.llm || generate);
-        quizzes.set(key, quiz);
-        quiz.catch(() => quizzes.delete(key));
-      }
-      res.json({ questions: await quizzes.get(key) });
+      const questions = await quizzes.get(key);
+      if (!questions) return res.status(404).json({ error: "That lesson isn't in the course." });
+      res.json({ questions });
     } catch (err) {
       console.error("[/quiz] error:", err.message);
       res.status(500).json({ error: "Couldn't write a quiz for this lesson. Try again." });

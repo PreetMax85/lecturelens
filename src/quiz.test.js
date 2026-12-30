@@ -24,6 +24,13 @@ test("keeps only well formed questions that point at a real passage", () => {
   assert.ok(!questions[0].source.excerpt.includes("here"), "never the whole passage");
 });
 
+test("drops a question that copies the transcript, and reads past trailing brackets", () => {
+  const long = [{ ...chunks[0], text: "one two three four five six seven eight nine ten eleven twelve thirteen" }];
+  const copied = { ...good, question: "One, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve?" };
+  const questions = parseQuiz(`${JSON.stringify([good, copied])} See excerpt [1].`, long);
+  assert.deepEqual(questions.map((q) => q.question), ["Q?"]);
+});
+
 test("samples a long lesson from start to end", () => {
   const picked = sample(Array.from({ length: 100 }, (_, i) => i), 10);
   assert.deepEqual(picked, [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]);
@@ -32,7 +39,7 @@ test("samples a long lesson from start to end", () => {
 test("a lesson's quiz is written once and served again from memory", async () => {
   let calls = 0;
   const app = createApp({
-    chat: { llm: async () => (calls++, JSON.stringify([good])) },
+    chat: { llm: async () => (calls++, JSON.stringify([good, { ...good, question: "R?" }])) },
     analytics: { store: createStore() },
     lessonChunks: async (module, lesson) => (lesson === "DNS" ? chunks : []),
   });
@@ -47,7 +54,7 @@ test("a lesson's quiz is written once and served again from memory", async () =>
     });
   try {
     for (let i = 0; i < 2; i++) {
-      assert.equal((await (await post({ module: "Module 1", lesson: "DNS" })).json()).questions.length, 1);
+      assert.equal((await (await post({ module: "Module 1", lesson: "DNS" })).json()).questions.length, 2);
     }
     assert.equal(calls, 1);
     assert.equal((await post({ module: "Module 1", lesson: "Nope" })).status, 404);

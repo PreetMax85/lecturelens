@@ -1238,7 +1238,8 @@ button:disabled {
 .outline .outline-quiz {
   width: auto;
   margin-top: 4px;
-  padding: 2px 6px;
+  min-height: 24px;
+  padding: 2px 8px;
   font-size: 12px;
   color: var(--act);
 }

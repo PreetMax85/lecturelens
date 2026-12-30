@@ -50,13 +50,14 @@ function fakeAnswer(prompt) {
   return answer;
 }
 
-// One question per excerpt, built from its first words.
+// One question per excerpt, quoting only a few of its words: the quiz rejects
+// anything that copies a long run of the transcript.
 function fakeQuiz(prompt) {
   const excerpts = [...prompt.matchAll(/^\[(\d+)\] (.+?[.?!])/gm)].slice(0, 4);
   return JSON.stringify(
     excerpts.map(([, n, sentence], i) => {
       const options = ["It is never mentioned", "Only on Tuesdays", "The opposite is true"];
-      options.splice(i % 4, 0, sentence.slice(0, 100));
+      options.splice(i % 4, 0, `${sentence.split(" ").slice(0, 8).join(" ")}…`);
       return { question: `Which of these is said in part ${n}?`, options, answer: i % 4, excerpt: Number(n) };
     })
   );

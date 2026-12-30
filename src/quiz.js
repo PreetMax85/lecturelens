@@ -8,6 +8,9 @@ const QUESTIONS = 4;
 const MAX_EXCERPTS = 30;
 const MAX_QUESTION_CHARS = 200;
 const MAX_OPTION_CHARS = 120;
+const MIN_QUESTIONS = 2;
+// This many words in a row from the transcript is copying, not paraphrase.
+const COPIED_WORDS = 12;
 
 const QUIZ_SYSTEM = `You write quiz questions that check a student understood one lesson of a course.
 You are given numbered excerpts from the lesson. Write ${QUESTIONS} multiple choice
@@ -26,11 +29,36 @@ function sample(chunks, max = MAX_EXCERPTS) {
 
 const short = (text, max) => typeof text === "string" && text.trim() && text.length <= max;
 
-// Keeps only well formed questions that name a real excerpt.
+const wordsOf = (text) => text.toLowerCase().match(/[\p{L}\p{N}']+/gu) || [];
+
+// The transcript is third-party text, so the prompt asking for the model's own
+// words is not relied on alone.
+function copies(text, passages) {
+  const words = wordsOf(text);
+  for (let i = 0; i + COPIED_WORDS <= words.length; i++) {
+    if (passages.includes(` ${words.slice(i, i + COPIED_WORDS).join(" ")} `)) return true;
+  }
+  return false;
+}
+
+// The JSON array in a reply that may have text around it, brackets included.
+function jsonArray(raw) {
+  const start = raw.indexOf("[");
+  for (let end = raw.lastIndexOf("]"); end > start && start >= 0; end = raw.lastIndexOf("]", end - 1)) {
+    try {
+      return JSON.parse(raw.slice(start, end + 1));
+    } catch {
+      // try ending at an earlier bracket
+    }
+  }
+  throw new Error("no JSON array in quiz response");
+}
+
+// Keeps only well formed questions, in the model's own words, that name a real
+// excerpt.
 function parseQuiz(raw, chunks) {
-  const json = raw.match(/\[[\s\S]*\]/);
-  if (!json) throw new Error("no JSON array in quiz response");
-  return JSON.parse(json[0])
+  const passages = ` ${wordsOf(chunks.map((c) => c.text).join(" ")).join(" ")} `;
+  return jsonArray(raw)
     .filter(
       (q) =>
         short(q?.question, MAX_QUESTION_CHARS) &&
@@ -41,7 +69,8 @@ function parseQuiz(raw, chunks) {
         Number.isInteger(q.answer) &&
         q.answer >= 0 &&
         q.answer < 4 &&
-        chunks[q.excerpt - 1]
+        chunks[q.excerpt - 1] &&
+        ![q.question, ...q.options].some((text) => copies(text, passages))
     )
     .slice(0, QUESTIONS)
     .map((q) => ({
@@ -56,7 +85,7 @@ async function buildQuiz(lessonChunks, llm) {
   const chunks = sample(lessonChunks);
   const excerpts = chunks.map((c, i) => `[${i + 1}] ${c.text}`).join("\n\n");
   const questions = parseQuiz(await llm(excerpts, { systemInstruction: QUIZ_SYSTEM, temperature: 0.3 }), chunks);
-  if (!questions.length) throw new Error("the quiz response held no usable question");
+  if (questions.length < MIN_QUESTIONS) throw new Error("the quiz response held too few usable questions");
   return questions;
 }
 
