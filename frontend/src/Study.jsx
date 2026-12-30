@@ -6,6 +6,7 @@ import Reply from "./Reply.jsx";
 import SourcePanel from "./SourcePanel.jsx";
 import { ThemeToggle } from "./theme.jsx";
 import { citedMoments } from "./timeline.js";
+import { post } from "./api.js";
 import { useCourse } from "./useCourse.js";
 
 // Progress for screen readers. A failed reply is its own alert.
@@ -16,7 +17,7 @@ function announcement(last) {
 }
 
 export default function Study({ serverStatus, chat }) {
-  const { messages, busy, send, retry, stop, clear } = chat;
+  const { messages, busy, send, retry, stop, clear, rate } = chat;
   const course = useCourse(serverStatus);
   const [input, setInput] = useState("");
   const [source, setSource] = useState(null);
@@ -26,6 +27,14 @@ export default function Study({ serverStatus, chat }) {
   const listRef = useRef(null);
   const outlineButtonRef = useRef(null);
   const outlineCloseRef = useRef(null);
+  // Tells the server which lesson a student went back to, if this answer can
+  // still be matched.
+  function openFrom(message, opened) {
+    setSource(opened);
+    if (message.answerId) {
+      post("/opened", { answerId: message.answerId, module: opened.module, lesson: opened.lesson }).catch(() => {});
+    }
+  }
   const closeSource = useCallback(() => setSource(null), []);
   const moments = useMemo(() => citedMoments(messages), [messages]);
 
@@ -93,6 +102,9 @@ export default function Study({ serverStatus, chat }) {
           >
             Lessons
           </button>
+          <a className="topbar-link" href="#/creator">
+            For creators
+          </a>
           {messages.length > 0 && (
             <button
               type="button"
@@ -176,7 +188,8 @@ export default function Study({ serverStatus, chat }) {
                   key={i}
                   message={m}
                   waking={serverStatus === "waking"}
-                  onOpenSource={setSource}
+                  onOpenSource={(opened) => openFrom(m, opened)}
+                  onRate={rate}
                   onRetry={i === messages.length - 1 && !busy ? retry : undefined}
                 />
               )

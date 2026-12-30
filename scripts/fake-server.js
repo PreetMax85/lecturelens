@@ -4,11 +4,13 @@
 // Words in a question pick a path: "crash" fails partway through the answer,
 // "badcite" adds a citation that matches no excerpt, "pasta" is refused.
 // FAKE_WAKE_MS delays /health to imitate a sleeping server.
+// The creator dashboard opens with the access key "demo".
 
 const express = require("express");
 const { createApp, start } = require("../src/server");
 const { sampleLessons } = require("../src/sample-course");
 const { buildOutline } = require("../src/outline");
+const { createStore } = require("../src/analytics/store");
 
 const DELTA_MS = Number(process.env.FAKE_DELTA_MS ?? 40);
 const WAKE_MS = Number(process.env.FAKE_WAKE_MS ?? 0);
@@ -77,5 +79,7 @@ const course = async () => ({
   lessons: buildOutline(chunks),
 });
 
-app.use(createApp({ chat: { llm, retrieve }, course }));
+// The dashboard key for local work only: "demo".
+const analytics = { store: createStore(), creatorToken: "demo", storeQuestions: true };
+app.use(createApp({ chat: { llm, retrieve }, course, analytics }));
 start(app);

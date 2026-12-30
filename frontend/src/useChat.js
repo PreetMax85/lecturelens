@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { streamChat } from "./api.js";
+import { streamChat, post } from "./api.js";
 import { chatHistory } from "./history.js";
 
 const FAILED = "Something went wrong answering that.";
@@ -72,6 +72,7 @@ export function useChat({ storageKey }) {
               content: event.answer,
               sources: event.sources || [],
               unverified: event.citationCheck?.unverified || [],
+              answerId: event.answerId,
             });
           } else if (event.type === "error") {
             finished = true;
@@ -92,6 +93,21 @@ export function useChat({ storageKey }) {
     }
   }
 
+  // Thumbs up or down on an answer; pressing the same one again takes it back.
+  function rate(answerId, vote) {
+    const set = (value) => setMessages((all) => all.map((m) => (m.answerId === answerId ? { ...m, vote: value } : m)));
+    const before = messages.find((m) => m.answerId === answerId)?.vote ?? null;
+    const next = before === vote ? null : vote;
+    set(next);
+    post("/feedback", { answerId, vote: next }).catch((err) => {
+      set(before);
+      // The server no longer has this answer, after a restart for instance.
+      if (err.status === 404) {
+        setMessages((all) => all.map((m) => (m.answerId === answerId ? { ...m, answerId: null, unratable: true } : m)));
+      }
+    });
+  }
+
   // Asks the last question again, in place of the reply that didn't finish.
   function retry() {
     const question = messages.at(-2);
@@ -103,6 +119,7 @@ export function useChat({ storageKey }) {
     busy,
     send,
     retry,
+    rate,
     stop: () => abortRef.current?.abort(),
     clear: () => {
       abortRef.current?.abort();
