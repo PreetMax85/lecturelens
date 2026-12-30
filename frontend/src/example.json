@@ -1,0 +1,52 @@
+{
+  "question": "I changed where my domain points. Why do some people still see the old site?",
+  "answer": "Because the **old answer is still cached**. Every DNS answer carries a *time to live*, the number of seconds it may be remembered before asking again (Module 1, Lesson: DNS turns names into addresses, at 01:22 – 02:05).\n\nYour own computer keeps a copy too, and reuses it without asking anyone (Module 1, Lesson: DNS turns names into addresses, at 00:01 – 00:42). Once the time to live runs out, the new address is picked up.",
+  "sources": [
+    {
+      "module": "Module 1",
+      "lesson": "DNS turns names into addresses",
+      "timestamp": "01:22 – 02:05",
+      "score": 1,
+      "excerpt": "It is a number of seconds that says how long you are allowed to remember the answer before asking again. This is why changing where a domain points does not take effect everywhere at once. Old answers are still sitting in caches until their time to live runs out. There are a…"
+    },
+    {
+      "module": "Module 1",
+      "lesson": "DNS turns names into addresses",
+      "timestamp": "00:01 – 00:42",
+      "score": 1,
+      "excerpt": "Last time we said the browser needs a number before it can send anything. The system that finds that number is DNS, the domain name system. Think of it as a phone book that is split across thousands of machines, so that no single computer has to know every name in the…"
+    }
+  ],
+  "lessons": [
+    {
+      "module": "Module 1",
+      "lesson": "What happens when you type a URL",
+      "seconds": 151
+    },
+    {
+      "module": "Module 1",
+      "lesson": "DNS turns names into addresses",
+      "seconds": 138
+    },
+    {
+      "module": "Module 1",
+      "lesson": "HTTP requests and responses",
+      "seconds": 135
+    },
+    {
+      "module": "Module 2",
+      "lesson": "HTML gives the page structure",
+      "seconds": 115
+    },
+    {
+      "module": "Module 2",
+      "lesson": "CSS decides how it looks",
+      "seconds": 110
+    },
+    {
+      "module": "Module 2",
+      "lesson": "JavaScript makes it respond",
+      "seconds": 114
+    }
+  ]
+}

@@ -5,6 +5,7 @@ const { rateLimit } = require("express-rate-limit");
 
 const { handleChat } = require("./chat");
 const { embedText } = require("./local-embed");
+const { loadCourse } = require("./course");
 
 const MAX_MESSAGE_CHARS = 2000;
 
@@ -34,7 +35,7 @@ function readChatRequest(req, res) {
 
 // `chat` is passed through to handleChat, so scripts/fake-server.js can run
 // these routes against a fake LLM and vector store.
-function createApp({ chat = {} } = {}) {
+function createApp({ chat = {}, course = loadCourse } = {}) {
   const app = express();
   // Single proxy (Render) in front of the app, so per-IP limiting sees the
   // real client IP instead of the proxy's. Must be a number, never `true`.
@@ -107,6 +108,16 @@ function createApp({ chat = {} } = {}) {
       send({ type: "error", error: "Something went wrong answering that." });
     }
     res.end();
+  });
+
+  // Title, starter questions and lesson lengths. Cached after the first load.
+  app.get("/course", async (req, res) => {
+    try {
+      res.json(await course());
+    } catch (err) {
+      console.error("[/course] error:", err.message);
+      res.status(503).json({ error: "The course outline isn't available right now." });
+    }
   });
 
   app.get("/health", (req, res) => res.json({ ok: true }));

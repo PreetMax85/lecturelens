@@ -70,6 +70,10 @@ npm start                      # backend on :3001
 cd frontend && npm run dev     # frontend on :5173
 ```
 
+No keys yet? `npm run dev:fake` runs the same backend routes on a fake LLM and
+vector store over the small sample course in `sample-course/`. The landing page
+needs no backend at all.
+
 ## Evaluation
 
 Retrieval here is measured, not asserted. `eval/questions.json` holds 55

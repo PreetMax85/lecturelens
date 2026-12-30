@@ -19,9 +19,11 @@ function remarkCitations({ found }) {
         return splitCitations(child.value).flatMap((part) => {
           if (typeof part === "string") return { type: "text", value: part };
           return part.flatMap((citation, i) => {
+            // The lesson is named where it first appears, then only the time.
+            const first = !found.some((earlier) => sameLesson(earlier, citation));
             const link = {
               type: "link",
-              url: `#cite-${found.push({ ...citation, first: i === 0 }) - 1}`,
+              url: `#cite-${found.push({ ...citation, first }) - 1}`,
               children: [],
             };
             return i ? [{ type: "text", value: " " }, link] : link;
