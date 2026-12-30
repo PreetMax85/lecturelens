@@ -99,7 +99,13 @@ export function useChat({ storageKey }) {
     const before = messages.find((m) => m.answerId === answerId)?.vote ?? null;
     const next = before === vote ? null : vote;
     set(next);
-    post("/feedback", { answerId, vote: next }).catch(() => set(before));
+    post("/feedback", { answerId, vote: next }).catch((err) => {
+      set(before);
+      // The server no longer has this answer, after a restart for instance.
+      if (err.status === 404) {
+        setMessages((all) => all.map((m) => (m.answerId === answerId ? { ...m, answerId: null, unratable: true } : m)));
+      }
+    });
   }
 
   // Asks the last question again, in place of the reply that didn't finish.

@@ -9,15 +9,27 @@ const crypto = require("crypto");
 // Chosen by judgement, not measured.
 const WEAK_SCORE = 0.4;
 const MAX_QUESTION_CHARS = 200;
-const DECLINED = /couldn['’]t find|could not find|not (?:\w+ )?covered|(?:doesn['’]t|does not|isn['’]t|is not) (?:\w+ )?(?:cover|mention|discuss)/i;
+// The answer saying the course lacks something, as the answer prompt asks it
+// to. "couldn't find the module" in a troubleshooting tip is not that.
+const DECLINED = new RegExp(
+  [
+    String.raw`(?:couldn['’]t|could not) find (?:that|this|it|anything|information)[^.]{0,80}\b(?:course|excerpts|sources)`,
+    String.raw`\b(?:course|excerpts|sources)[^.]{0,40}(?:doesn['’]t|does not|don['’]t|do not) (?:\w+ )?(?:cover|mention|discuss|go into)`,
+    String.raw`(?:not|isn['’]t) (?:\w+ )?covered (?:in|by) (?:the|this) course`,
+  ].join("|"),
+  "i"
+);
 
+// Takes out what is recognisably personal or secret. It cannot recognise a
+// name or a password written in words, which is why storing is off by default.
 function scrub(text) {
   return text
-    .replace(/[^\s,;()<>]+@[^\s,;()<>]+\.[a-z]{2,}/gi, "[email]")
-    .replace(/\b(?:https?:\/\/|www\.)\S+/gi, "[link]")
-    .replace(/(^|\s)@[\w.-]+/g, "$1[handle]")
-    .replace(/\+?\d[\d\s().-]{6,}\d/g, "[number]")
-    .replace(/\b[A-Za-z0-9_-]{24,}\b/g, "[token]")
+    .slice(0, 4 * MAX_QUESTION_CHARS)
+    .replace(/[^\s,;()<>@]+@[^\s,;()<>@]+\.[a-z]{2,}/gi, "[email]")
+    .replace(/\b(?:https?:\/\/|www\.)\S+|\b[\w-]+\.(?:com|org|net|io|dev|in|co|me)\/\S*/gi, "[link]")
+    .replace(/(^|\s)@[\w.-]+(?![\w./-])/g, "$1[handle]") // not @scope/package
+    .replace(/\+?\d[\d\s()./-]{6,}\d/g, "[number]")
+    .replace(/\b(?=[\w-]*\d)[\w-]{20,}/g, "[token]") // long, with a digit: a key, not an identifier
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, MAX_QUESTION_CHARS);
@@ -42,4 +54,4 @@ function answerEvent(question, result, { storeQuestions = false, now = Date.now(
   };
 }
 
-module.exports = { answerEvent, scrub, WEAK_SCORE };
+module.exports = { answerEvent, scrub };

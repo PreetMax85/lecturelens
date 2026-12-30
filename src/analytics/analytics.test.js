@@ -24,10 +24,32 @@ test("keeps no question text unless asked to", () => {
 
 test("flags declined, weak and unverified answers", () => {
   const reasons = (result) => answerEvent("q", result).reasons;
-  assert.deepEqual(reasons({ answer: "That isn't covered here.", sources: [source] }), ["declined"]);
+  assert.deepEqual(reasons({ answer: "That isn't covered in this course.", sources: [source] }), ["declined"]);
   assert.deepEqual(reasons({ answer: "x", sources: [{ ...source, score: 0.2 }] }), ["weak"]);
   assert.deepEqual(reasons({ answer: "x", sources: [source], citationCheck: { unverified: [{}] } }), ["unverified"]);
   assert.deepEqual(reasons({ answer: "x", sources: [source] }), []);
+});
+
+test("does not mistake course talk for a refusal, or package names for handles", () => {
+  const reasons = (answer) => answerEvent("q", { answer, sources: [source] }).reasons;
+  assert.deepEqual(reasons("If Metro says it couldn't find the module, reinstall."), []);
+  assert.deepEqual(reasons("I couldn't find that in the course."), ["declined"]);
+  const kept = "why does @react-navigation/native break getDerivedStateFromProps";
+  assert.equal(scrub(kept), kept);
+});
+
+test("repeated clicks replace themselves and never push answers out", () => {
+  const store = createStore({ max: 3 });
+  store.add({ type: "answer", id: "a" });
+  for (let i = 0; i < 20; i++) store.add({ type: "open", answerId: "a", module: "M", lesson: "L" });
+  for (let i = 0; i < 20; i++) store.add({ type: "vote", answerId: "a", vote: i % 2 ? "up" : "down" });
+  assert.deepEqual(store.all().map((e) => e.type), ["answer", "open", "vote"]);
+});
+
+test("an unusable file path leaves a working in-memory store", () => {
+  const store = createStore({ file: os.tmpdir() });
+  store.add({ type: "answer", id: "a" });
+  assert.equal(store.all().length, 1);
 });
 
 test("counts the latest vote on an answer, and a thumbs down makes it a poor one", () => {
@@ -40,10 +62,10 @@ test("counts the latest vote on an answer, and a thumbs down makes it a poor one
 
 test("the file store survives a restart and a half-written line", async () => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "ll-")), "events.jsonl");
-  fs.writeFileSync(file, '{"type":"open","n":1}\n{"type":"op');
-  createStore({ file }).add({ type: "open", n: 2 });
+  fs.writeFileSync(file, '{"type":"answer","id":"1"}\nnull\n{"type":"op');
+  createStore({ file }).add({ type: "answer", id: "2" });
   await new Promise((r) => setTimeout(r, 50));
-  assert.deepEqual(createStore({ file }).all().map((e) => e.n), [1, 2]);
+  assert.deepEqual(createStore({ file }).all().map((e) => e.id), ["1", "2"]);
 });
 
 // The routes, on a fake LLM and retrieval.

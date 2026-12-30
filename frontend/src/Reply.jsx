@@ -62,7 +62,7 @@ const VOTES = [
 ];
 
 export default function Reply({ message, waking, onOpenSource, onRetry, onRate }) {
-  const { content, sources = [], pending, failed, limited, stopped, unverified, answerId, vote } = message;
+  const { content, sources = [], pending, failed, limited, stopped, unverified, answerId, vote, unratable } = message;
   // ranges of one compound citation share its text, so count distinct texts
   const unverifiedCount = new Set(unverified?.map((u) => u.text)).size;
 
@@ -96,6 +96,11 @@ export default function Reply({ message, waking, onOpenSource, onRetry, onRate }
         </p>
       )}
       {sources.length > 0 && <Sources sources={sources} onOpenSource={onOpenSource} />}
+      {unratable && (
+        <p className="note" role="status">
+          This answer is too old to be rated.
+        </p>
+      )}
       {!pending && (
         <div className="reply-actions">
           {content && <CopyButton text={content} />}

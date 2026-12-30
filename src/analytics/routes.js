@@ -37,7 +37,7 @@ function createAnalytics({ store, creatorToken, storeQuestions }) {
     const { answerId, module, lesson } = req.body ?? {};
     const used = findAnswer(answerId)?.lessons.find((l) => l.module === module && l.lesson === lesson);
     if (!used) return res.status(404).json({ error: "unknown source" });
-    store.add({ type: "open", ...used });
+    store.add({ type: "open", answerId, ...used });
     res.status(204).end();
   });
 

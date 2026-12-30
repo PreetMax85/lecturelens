@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Brand from "./Brand.jsx";
 import { ThemeToggle } from "./theme.jsx";
 import { API_BASE } from "./api.js";
@@ -18,6 +18,14 @@ function readKey() {
     return sessionStorage.getItem(KEY) || "";
   } catch {
     return "";
+  }
+}
+
+function forgetStored() {
+  try {
+    sessionStorage.removeItem(KEY);
+  } catch {
+    // nothing was kept
   }
 }
 
@@ -50,15 +58,30 @@ export default function Creator() {
   const [draft, setDraft] = useState("");
   const [live, setLive] = useState(null);
   const [problem, setProblem] = useState("");
+  // Swapping between sample and live data removes the control that was used,
+  // so focus goes to the heading, which also announces the change.
+  const headingRef = useRef(null);
+  const wasLive = useRef(false);
+  useEffect(() => {
+    if (Boolean(live) !== wasLive.current) headingRef.current.focus();
+    wasLive.current = Boolean(live);
+  }, [live]);
 
   useEffect(() => {
     if (!key) return;
     let cancelled = false;
     setProblem("");
+    // A header can only carry plain characters, so anything else is just wrong.
+    if (/[^\x20-\x7e]/.test(key)) {
+      setProblem("That access key isn't right.");
+      setKey("");
+      return;
+    }
     fetch(`${API_BASE}/creator/stats`, { headers: { Authorization: `Bearer ${key}` } })
       .then(async (res) => {
-        const body = await res.json();
-        if (!res.ok) throw new Error(body.error);
+        const body = await res.json().catch(() => null);
+        if (res.status === 401) forgetStored();
+        if (!res.ok || !body) throw new Error(body?.error || "The server couldn't send your data. Try again.");
         if (cancelled) return;
         setLive(body);
         try {
@@ -80,11 +103,7 @@ export default function Creator() {
   }, [key]);
 
   function forget() {
-    try {
-      sessionStorage.removeItem(KEY);
-    } catch {
-      // nothing was kept
-    }
+    forgetStored();
     setLive(null);
     setKey("");
   }
@@ -107,14 +126,16 @@ export default function Creator() {
       <main>
         <div className="creator-head">
           <div>
-            <h1>Where your students get stuck</h1>
+            <h1 ref={headingRef} tabIndex={-1} aria-describedby="data-kind">
+              Where your students get stuck
+            </h1>
             {live ? (
-              <p>
+              <p id="data-kind">
                 <strong className="badge">Live data</strong> Since the server last started keeping events. No names,
                 addresses or accounts are recorded.
               </p>
             ) : (
-              <p>
+              <p id="data-kind">
                 <strong className="badge badge-sample">Sample data</strong> Invented numbers about the sample course,
                 to show what you would see.
               </p>
@@ -202,7 +223,7 @@ export default function Creator() {
           </section>
           <section>
             <h2>Lessons students go back to</h2>
-            <p className="note">Times a source from the lesson was opened.</p>
+            <p className="note">Answers where a student opened a source from the lesson.</p>
             <Ranked rows={data.revisited} unit="opens" empty="No sources opened yet." />
           </section>
         </div>
