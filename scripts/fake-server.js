@@ -1,0 +1,69 @@
+// The real routes on a fake LLM and a fake vector store, over the sample
+// course, so the app can be worked on with no keys and no quota:
+//   npm run dev:fake
+// Words in a question pick a path: "crash" fails partway through the answer,
+// "badcite" adds a citation that matches no excerpt, "pasta" is refused.
+// FAKE_WAKE_MS delays /health to imitate a sleeping server.
+
+const express = require("express");
+const { createApp, start } = require("../src/server");
+const { sampleLessons } = require("../src/sample-course");
+
+const DELTA_MS = Number(process.env.FAKE_DELTA_MS ?? 40);
+const WAKE_MS = Number(process.env.FAKE_WAKE_MS ?? 0);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const chunks = sampleLessons().flatMap((lesson) => lesson.chunks);
+const words = (text) => new Set(text.toLowerCase().match(/[a-z]{3,}/g) || []);
+const COMMON = words("the and what how does why when where with for are you this that from was can");
+
+async function retrieve(question) {
+  await sleep(DELTA_MS * 10);
+  const asked = [...words(question)].filter((w) => !COMMON.has(w));
+  const results = chunks
+    .map((payload, id) => {
+      const have = words(`${payload.lesson} ${payload.text}`);
+      const score = asked.filter((w) => have.has(w)).length / (asked.length || 1);
+      return { id, score, payload };
+    })
+    .filter((r) => r.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+  return { results };
+}
+
+function fakeAnswer(prompt) {
+  const sources = [...prompt.matchAll(/Module: (.+)\nLesson: (.+)\nTimestamp: (.+)\nTranscript:\n(.+)/g)];
+  const question = prompt.slice(prompt.lastIndexOf("Student question: "));
+  const cite = ([, module, lesson, time]) => `(${module}, Lesson: ${lesson}, at ${time})`;
+  const firstSentence = (text) => text.split(/(?<=[.?!])\s/)[0];
+  let answer = `**Short answer:** ${firstSentence(sources[0][4])} ${cite(sources[0])}\n\n`;
+  answer += sources
+    .slice(1)
+    .map((s) => `- ${firstSentence(s[4])} ${cite(s)}`)
+    .join("\n");
+  answer += "\n\nIn code it looks *roughly* like this:\n\n```js\nconst res = await fetch(url);\nif (!res.ok) throw new Error(res.status);\n```\n";
+  if (/badcite/i.test(question)) answer += "\nIt is also covered later (Module 9, Lesson: A lesson that does not exist, at 59:00).\n";
+  return answer;
+}
+
+async function llm(prompt, { systemInstruction, onText } = {}) {
+  if (systemInstruction) return /pasta/i.test(prompt) ? "REJECT" : "ALLOW";
+  const answer = fakeAnswer(prompt);
+  const pieces = answer.match(/[\s\S]{1,12}/g);
+  for (const [i, piece] of pieces.entries()) {
+    await sleep(DELTA_MS);
+    if (i === 8 && /Student question:.*crash/i.test(prompt)) throw new Error("fake failure");
+    onText?.(piece);
+  }
+  return answer;
+}
+
+const app = express();
+const awake = Date.now() + WAKE_MS;
+app.get("/health", async (req, res, next) => {
+  await sleep(Math.max(0, awake - Date.now()));
+  next();
+});
+app.use(createApp({ chat: { llm, retrieve } }));
+start(app);

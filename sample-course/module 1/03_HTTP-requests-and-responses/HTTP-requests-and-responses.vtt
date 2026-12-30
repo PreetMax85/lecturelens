@@ -1,0 +1,79 @@
+WEBVTT
+
+00:00:01.000 --> 00:00:07.052
+Now the connection is open, so let's look at what is actually said.
+
+00:00:07.352 --> 00:00:11.665
+The language is HTTP, and it is surprisingly readable.
+
+00:00:11.965 --> 00:00:14.974
+A request starts with a method.
+
+00:00:15.274 --> 00:00:18.283
+GET means give me this thing.
+
+00:00:18.583 --> 00:00:23.331
+POST means here is some data, do something with it.
+
+00:00:23.631 --> 00:00:28.814
+PUT means replace what is there, and DELETE means remove it.
+
+00:00:29.114 --> 00:00:31.253
+GET should be safe.
+
+00:00:31.553 --> 00:00:35.866
+Loading a page twice must not buy two tickets.
+
+00:00:36.166 --> 00:00:42.653
+That promise is what lets browsers and caches repeat a GET without asking you.
+
+00:00:42.953 --> 00:00:47.701
+After the method comes the path, and then the headers.
+
+00:00:48.001 --> 00:00:57.097
+Headers are labelled lines of extra information, such as which formats you accept, or which cookies you are sending back.
+
+00:00:57.397 --> 00:01:04.319
+The response begins with a status code, and the first digit tells you the family.
+
+00:01:04.619 --> 00:01:07.193
+Two hundreds mean it worked.
+
+00:01:07.493 --> 00:01:10.502
+Three hundreds mean look somewhere else.
+
+00:01:10.802 --> 00:01:14.680
+Four hundreds mean you asked for something wrong.
+
+00:01:14.980 --> 00:01:18.858
+Five hundreds mean the server broke while trying.
+
+00:01:19.158 --> 00:01:26.949
+So a 404 is your problem, in a sense, because you asked for something that isn't there.
+
+00:01:27.249 --> 00:01:33.736
+A 500 is the server's problem, and retrying a moment later may well succeed.
+
+00:01:34.036 --> 00:01:37.045
+A 429 is worth knowing too.
+
+00:01:37.345 --> 00:01:39.919
+It means too many requests.
+
+00:01:40.219 --> 00:01:45.836
+A polite client waits before trying again instead of hammering the server.
+
+00:01:46.136 --> 00:01:48.710
+HTTP itself has no memory.
+
+00:01:49.010 --> 00:01:54.193
+Each request arrives as if the server had never met you.
+
+00:01:54.493 --> 00:02:04.458
+Anything that feels like being logged in is built on top, usually with a cookie that the browser sends back every time.
+
+00:02:04.758 --> 00:02:08.201
+You can watch all of this yourself.
+
+00:02:08.501 --> 00:02:14.988
+Open your browser's developer tools, choose the network tab, reload, and click any line.
