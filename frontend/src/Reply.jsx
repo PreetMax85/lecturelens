@@ -24,6 +24,38 @@ function CopyButton({ text }) {
   );
 }
 
+// The excerpts behind the answer, one row per lesson in the order retrieved.
+function Sources({ sources, onOpenSource }) {
+  const lessons = new Map();
+  for (const s of sources) {
+    const key = `${s.module}|${s.lesson}`;
+    lessons.set(key, [...(lessons.get(key) || []), s]);
+  }
+  return (
+    <ul className="sources" aria-label="Excerpts this answer used">
+      {[...lessons].map(([key, excerpts]) => (
+        <li key={key}>
+          <span>
+            {excerpts[0].lesson} <small>{excerpts[0].module}</small>
+          </span>
+          <span className="source-times">
+            {excerpts.map((s) => (
+              <button
+                type="button"
+                key={s.timestamp}
+                aria-label={`${s.lesson}, ${s.timestamp}`}
+                onClick={() => onOpenSource({ ...s, verified: true })}
+              >
+                {s.timestamp}
+              </button>
+            ))}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function Reply({ message, waking, onOpenSource, onRetry }) {
   const { content, sources = [], pending, failed, limited, stopped, unverified } = message;
   // ranges of one compound citation share its text, so count distinct texts
@@ -31,7 +63,7 @@ export default function Reply({ message, waking, onOpenSource, onRetry }) {
 
   if (failed) {
     return (
-      <div className={limited ? "notice notice-limit" : "notice notice-error"} role="alert">
+      <div className={limited ? "notice notice-limit" : "notice"} role="alert">
         <p>
           <strong>{limited ? "Question limit reached. " : "That didn't work. "}</strong>
           {content}
@@ -58,20 +90,7 @@ export default function Reply({ message, waking, onOpenSource, onRetry }) {
             : `${unverifiedCount} citations above don't match the excerpts they were based on, so double-check them.`}
         </p>
       )}
-      {sources.length > 0 && (
-        <ul className="sources" aria-label="Excerpts this answer used">
-          {sources.map((s, i) => (
-            <li key={i}>
-              <button type="button" onClick={() => onOpenSource({ ...s, verified: true })}>
-                <span className="source-time">{s.timestamp}</span>
-                <span>
-                  {s.lesson} <small>{s.module}</small>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {sources.length > 0 && <Sources sources={sources} onOpenSource={onOpenSource} />}
       {!pending && (
         <div className="reply-actions">
           {content && <CopyButton text={content} />}

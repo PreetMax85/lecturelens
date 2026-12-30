@@ -19,9 +19,11 @@ function remarkCitations({ found }) {
         return splitCitations(child.value).flatMap((part) => {
           if (typeof part === "string") return { type: "text", value: part };
           return part.flatMap((citation, i) => {
+            // The lesson is named where it first appears, then only the time.
+            const first = !found.some((earlier) => sameLesson(earlier, citation));
             const link = {
               type: "link",
-              url: `#cite-${found.push({ ...citation, first: i === 0 }) - 1}`,
+              url: `#cite-${found.push({ ...citation, first }) - 1}`,
               children: [],
             };
             return i ? [{ type: "text", value: " " }, link] : link;
@@ -75,7 +77,7 @@ function Link({ href, children }) {
       onClick={() => onOpenSource(source)}
       aria-label={`${unverified ? "Unverified citation" : "Source"}: ${citation.module}, ${citation.lesson}, ${citation.timestamp}`}
     >
-      {citation.first && <span className="cite-lesson">{citation.lesson}</span>}
+      {citation.first && <span>{citation.lesson}</span>}
       <span className="cite-time">{citation.timestamp}</span>
       {unverified && <span aria-hidden="true">?</span>}
     </button>

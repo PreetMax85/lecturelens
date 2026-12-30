@@ -8,6 +8,7 @@
 const express = require("express");
 const { createApp, start } = require("../src/server");
 const { sampleLessons } = require("../src/sample-course");
+const { buildOutline } = require("../src/outline");
 
 const DELTA_MS = Number(process.env.FAKE_DELTA_MS ?? 40);
 const WAKE_MS = Number(process.env.FAKE_WAKE_MS ?? 0);
@@ -65,5 +66,16 @@ app.get("/health", async (req, res, next) => {
   await sleep(Math.max(0, awake - Date.now()));
   next();
 });
-app.use(createApp({ chat: { llm, retrieve } }));
+const course = async () => ({
+  title: "How the web works (sample course)",
+  starters: [
+    "What happens when I type a URL?",
+    "Why doesn't a DNS change show up at once?",
+    "What does a 429 status mean?",
+    "How do I centre something with flexbox?",
+  ],
+  lessons: buildOutline(chunks),
+});
+
+app.use(createApp({ chat: { llm, retrieve }, course }));
 start(app);
