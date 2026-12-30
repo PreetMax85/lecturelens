@@ -30,20 +30,34 @@ function lessonName(parts) {
   return lessonTitle(inLessonFolder ? parts.at(-2) : parts.at(-1));
 }
 
+// Browser uploads may use forms the course's own files don't: bare carriage
+// returns, and WebVTT times without an hour.
+function normalise(content) {
+  return content
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => (line.includes("-->") ? line.replace(/(^|\s)(\d{2}:\d{2}[.,]\d{3})/g, "$100:$2") : line))
+    .join("\n");
+}
+
+// How citation checking compares names (see citations.js). Two lessons must
+// differ under it, including ones named in scripts it drops entirely.
+const comparable = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
 // files: [{ path, content }]. Returns lessons in course order, each with its
 // chunks. A file with no readable cues comes back with an empty chunk list.
 function parseCourseFiles(files) {
-  const seen = new Map();
+  const taken = new Set();
   return [...files]
     .sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }))
     .map(({ path, content }) => {
       const module = `Module ${moduleNumber(path)}`;
       // Citations name a lesson, so two in one module cannot share a name.
       const name = lessonName(path.split("/"));
-      const count = (seen.get(`${module}|${name}`) || 0) + 1;
-      seen.set(`${module}|${name}`, count);
-      const lesson = count > 1 ? `${name} ${count}` : name;
-      const chunks = chunkCues(parseSubtitle(content)).map((c) => ({
+      let lesson = name;
+      for (let n = 2; taken.has(`${module}|${comparable(lesson)}`); n++) lesson = `${name} ${n}`;
+      taken.add(`${module}|${comparable(lesson)}`);
+      const chunks = chunkCues(parseSubtitle(normalise(content))).map((c) => ({
         module,
         lesson,
         start: c.start,

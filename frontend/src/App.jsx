@@ -48,10 +48,11 @@ export default function App() {
   const course = useCourse(serverStatus);
   const uploads = useUploads(serverStatus);
 
-  // The last uploaded course opened, kept mounted so its chat carries on.
-  const [courseId, setCourseId] = useState(null);
+  // Uploaded courses opened this visit stay mounted, so their chats carry on.
+  const [openIds, setOpenIds] = useState([]);
   const inRoute = route.match(/^#\/course\/([\w-]+)$/)?.[1];
-  if (inRoute && inRoute !== courseId) setCourseId(inRoute);
+  if (inRoute && !openIds.includes(inRoute)) setOpenIds([...openIds, inRoute]);
+  const forget = (id) => setOpenIds((ids) => ids.filter((open) => open !== id));
 
   const title = inRoute ? TITLES["#/study"] : TITLES[route] || TITLES[""];
 
@@ -68,16 +69,16 @@ export default function App() {
     if (inRoute) return null;
     if (route === "#/study") return <Study serverStatus={serverStatus} chat={chat} course={course} />;
     if (route === "#/creator") return <Creator />;
-    if (route === "#/courses") return <Courses uploads={uploads} />;
+    if (route === "#/courses") return <Courses uploads={uploads} onDeleted={forget} />;
     return <Landing uploadsOpen={uploads?.enabled} />;
   }
 
   return (
     <>
       {page()}
-      {courseId && (
-        <UploadedCourse key={courseId} id={courseId} visible={courseId === inRoute} serverStatus={serverStatus} />
-      )}
+      {openIds.map((id) => (
+        <UploadedCourse key={id} id={id} visible={id === inRoute} serverStatus={serverStatus} />
+      ))}
     </>
   );
 }

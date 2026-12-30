@@ -56,8 +56,10 @@ function createCourseRoutes({
 
   async function index(course) {
     try {
-      for (let i = 0; i < course.chunks.length; i += BATCH) {
-        course.vectors.push(...(await embedBatch(course.chunks.slice(i, i + BATCH).map((c) => c.text))));
+      // A course deleted part way through stops here.
+      for (let i = 0; i < course.chunks.length && store.get(course.id); i += BATCH) {
+        const vectors = await embedBatch(course.chunks.slice(i, i + BATCH).map((c) => c.text));
+        course.vectors.push(...vectors.map((v) => Float32Array.from(v)));
         course.done = course.vectors.length;
       }
       course.status = "ready";
@@ -69,9 +71,23 @@ function createCourseRoutes({
     }
   }
 
-  // One course is indexed at a time, to bound memory and CPU.
-  router.post("/courses", uploadLimiter, express.json({ limit: "5mb" }), (req, res) => {
-    if (indexing) return res.status(429).json({ error: "Another course is being indexed. Try again in a minute." });
+  // One course is indexed at a time, to bound memory and CPU. Asked before the
+  // limiter, so waiting for someone else's upload costs none of the allowance.
+  const whenFree = (req, res, next) =>
+    indexing ? res.status(429).json({ error: "Another course is being indexed. Try again in a minute." }) : next();
+
+  // On top of the shared limits, so uploaded courses can never use more than a
+  // third of the day's questions and leave the main course without any.
+  const courseDailyLimiter = rateLimit({
+    windowMs: 24 * 60 * 60 * 1000,
+    limit: 30,
+    standardHeaders: false,
+    legacyHeaders: false,
+    keyGenerator: () => "uploaded-courses",
+    message: { error: "Uploaded courses have used today's question budget. Try again tomorrow." },
+  });
+
+  router.post("/courses", whenFree, uploadLimiter, express.json({ limit: "5mb" }), (req, res) => {
     let upload;
     try {
       upload = req.body?.sample
@@ -82,10 +98,8 @@ function createCourseRoutes({
       return res.status(400).json({ error: err.message });
     }
     indexing = true;
-    const chunks = upload.lessons.flatMap((lesson) =>
-      // Lesson order for the outline, which otherwise sorts by folder name.
-      lesson.chunks.map((c) => ({ ...c, lessonFolder: String(upload.lessons.indexOf(lesson)) }))
-    );
+    // lessonFolder keeps upload order in the outline, which sorts by it.
+    const chunks = upload.lessons.flatMap((lesson, i) => lesson.chunks.map((c) => ({ ...c, lessonFolder: String(i) })));
     const course = store.create({ title: upload.title, chunks, status: "indexing", done: 0 });
     res.status(202).json(describe(course));
     index(course);
@@ -105,7 +119,7 @@ function createCourseRoutes({
     res.status(204).end();
   });
 
-  router.post("/courses/:courseId/chat/stream", ...limiters, express.json({ limit: "100kb" }), async (req, res) => {
+  router.post("/courses/:courseId/chat/stream", courseDailyLimiter, ...limiters, express.json({ limit: "100kb" }), async (req, res) => {
     const request = readChatRequest(req, res);
     if (!request) return;
     const { id, status } = req.course;
@@ -120,6 +134,12 @@ function createCourseRoutes({
     await streamTurn(res, (emit) =>
       handleChat(request.message, request.history, { llm, retrieve, guard: async () => true, emit })
     );
+  });
+
+  // A body over the cap would otherwise get Express's HTML error page.
+  router.use((err, req, res, next) => {
+    if (err.type !== "entity.too.large") return next(err);
+    res.status(413).json({ error: "That upload is too large." });
   });
 
   return router;

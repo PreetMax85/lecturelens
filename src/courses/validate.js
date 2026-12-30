@@ -8,6 +8,9 @@ const LIMITS = {
   fileBytes: 500 * 1024,
   totalBytes: 3 * 1024 * 1024,
   chunks: 3000,
+  // A chunk is normally under 800 characters. Only a single enormous cue can
+  // exceed this, and every chunk can end up in a prompt.
+  chunkChars: 2000,
 };
 const MAX_TITLE = 80;
 const MAX_PATH = 200;
@@ -39,6 +42,8 @@ function readUpload(body) {
   const lessons = parseCourseFiles(files);
   const empty = lessons.find((l) => !l.chunks.length);
   if (empty) throw new UploadError(`No timed subtitles were found in ${empty.path.split("/").pop()}.`);
+  const long = lessons.find((l) => l.chunks.some((c) => c.text.length > LIMITS.chunkChars));
+  if (long) throw new UploadError(`${long.path.split("/").pop()} has a single subtitle far too long to index.`);
   if (lessons.reduce((n, l) => n + l.chunks.length, 0) > LIMITS.chunks) {
     throw new UploadError("That is more material than this server can index at once.");
   }

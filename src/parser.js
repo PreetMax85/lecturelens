@@ -21,6 +21,13 @@ function timeToSeconds(t) {
   return hours * 3600 + minutes * 60 + seconds;
 }
 
+// Strips inline VTT tags. Text after the last ">" holds none, and leaving it out
+// of the search keeps a line full of unclosed "<" from taking minutes.
+function stripTags(text) {
+  const end = text.lastIndexOf(">") + 1;
+  return text.slice(0, end).replace(/<[^>]+>/g, "") + text.slice(end);
+}
+
 function parseSubtitle(content) {
   // Strip WEBVTT header/metadata lines if present
   let text = content.replace(/^\uFEFF/, ""); // strip BOM
@@ -53,11 +60,7 @@ function parseSubtitle(content) {
       continue; // malformed timestamp line - skip rather than emit NaN
     }
     if (!(end > start)) continue;
-    const cueText = lines
-      .slice(timeLineIdx + 1)
-      .join(" ")
-      .replace(/<[^>]+>/g, "") // strip any inline VTT tags
-      .trim();
+    const cueText = stripTags(lines.slice(timeLineIdx + 1).join(" ")).trim();
 
     if (cueText) cues.push({ start, end, text: cueText });
   }

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import Brand from "./Brand.jsx";
 import Study from "./Study.jsx";
 import { useChat } from "./useChat.js";
@@ -8,9 +9,15 @@ import { useUploadedCourse } from "./useUploadedCourse.js";
 export default function UploadedCourse({ id, visible, serverStatus }) {
   const chat = useChat({ storageKey: `lecturelens_course_${id}`, path: `/courses/${id}/chat/stream` });
   const { course, problem } = useUploadedCourse(id);
+  // The loading view is swapped for the study view, which would otherwise
+  // drop keyboard focus.
+  const ready = course?.status === "ready";
+  useEffect(() => {
+    if (visible && ready && document.activeElement === document.body) document.querySelector(".brand")?.focus();
+  }, [visible, ready]);
   if (!visible) return null;
 
-  if (course?.status !== "ready") {
+  if (!ready) {
     return (
       <div className="courses">
         <header className="topbar">

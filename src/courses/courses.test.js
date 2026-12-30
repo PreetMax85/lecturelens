@@ -28,6 +28,33 @@ test("names lessons from their folders and keeps duplicates apart", () => {
   assert.deepEqual(lessons.map((l) => l.lesson), ["Intro", "Intro 2"]);
 });
 
+test("a line of unclosed tags parses quickly", () => {
+  const started = Date.now();
+  assert.throws(() => readUpload({ files: [file("a.vtt", vtt("<".repeat(400000)))] }), /far too long/);
+  assert.ok(Date.now() - started < 2000);
+});
+
+test("accepts times without hours and bare carriage returns", () => {
+  const { lessons } = readUpload({ files: [file("a.vtt", "WEBVTT\r\r00:01.000 --> 00:09.000\rHello.\r")] });
+  assert.equal(lessons[0].chunks[0].start, 1);
+});
+
+test("lesson names stay distinct to the citation check, in any script", () => {
+  const names = ["01_Intro.vtt", "02_Intro.vtt", "03_Intro 2.vtt", "04_Урок.vtt", "05_Тема.vtt"];
+  const { lessons } = readUpload({ files: names.map((n) => file(n)) });
+  const compared = lessons.map((l) => l.lesson.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim());
+  assert.equal(new Set(compared).size, names.length);
+});
+
+test("the oldest courses make way when the passage budget is full", () => {
+  const store = createCourseStore({ maxChunks: 3 });
+  const make = () => store.create({ chunks: [{}, {}], status: "ready" }).id;
+  const first = make();
+  const second = make();
+  assert.equal(store.get(first), null);
+  assert.ok(store.get(second));
+});
+
 test("a search only ever sees its own course", () => {
   const store = createCourseStore();
   const make = (text) => {

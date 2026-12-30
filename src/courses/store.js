@@ -5,18 +5,22 @@
 
 const crypto = require("crypto");
 
-const MAX_COURSES = 20;
+// Sized for a small server: five courses, and between them three times the
+// passages of a twenty hour course.
+const MAX_COURSES = 5;
+const MAX_CHUNKS = 6000;
 
-function createCourseStore({ max = MAX_COURSES } = {}) {
+function createCourseStore({ max = MAX_COURSES, maxChunks = MAX_CHUNKS } = {}) {
   const courses = new Map();
 
   return {
     create(course) {
       const id = crypto.randomUUID();
-      // The oldest finished course makes way for a new one.
-      if (courses.size >= max) {
-        const oldest = [...courses].find(([, c]) => c.status !== "indexing");
-        if (oldest) courses.delete(oldest[0]);
+      // The oldest finished courses make way for a new one.
+      const held = () => [...courses.values()].reduce((n, c) => n + c.chunks.length, 0);
+      for (const [oldId, old] of courses) {
+        if (courses.size < max && held() + course.chunks.length <= maxChunks) break;
+        if (old.status !== "indexing") courses.delete(oldId);
       }
       courses.set(id, { ...course, id, vectors: [] });
       return courses.get(id);

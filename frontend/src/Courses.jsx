@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Brand from "./Brand.jsx";
 import { ThemeToggle } from "./theme.jsx";
 import { checkFiles, request, savedCourses, saveCourses } from "./courses.js";
@@ -133,14 +133,21 @@ function UploadForm({ limits, onCreated }) {
 
 // `uploads` is the server's answer to whether they are open, or null while it
 // hasn't answered.
-export default function Courses({ uploads }) {
+export default function Courses({ uploads, onDeleted }) {
   const [courses, setCourses] = useState(savedCourses);
   const [current, setCurrent] = useState(null);
   const [problem, setProblem] = useState("");
 
-  function keep(list) {
-    setCourses(list);
-    saveCourses(list);
+  const headingRef = useRef(null);
+  const [deleted, setDeleted] = useState("");
+
+  // Takes a function of the latest list, as two requests can finish together.
+  function keep(change) {
+    setCourses((list) => {
+      const next = change(list);
+      saveCourses(next);
+      return next;
+    });
   }
 
   async function remove(course) {
@@ -156,8 +163,12 @@ export default function Courses({ uploads }) {
     } catch {
       // nothing was kept
     }
-    keep(courses.filter((c) => c.id !== course.id));
-    if (current === course.id) setCurrent(null);
+    keep((list) => list.filter((c) => c.id !== course.id));
+    setCurrent((id) => (id === course.id ? null : id));
+    onDeleted(course.id);
+    // The button that had focus is gone.
+    headingRef.current.focus();
+    setDeleted(`${course.title} deleted.`);
   }
 
   return (
@@ -169,7 +180,12 @@ export default function Courses({ uploads }) {
         </div>
       </header>
       <main>
-        <h1>Bring your own course</h1>
+        <h1 ref={headingRef} tabIndex={-1}>
+          Bring your own course
+        </h1>
+        <p className="sr-only" role="status">
+          {deleted}
+        </p>
         {!uploads && <p className="note">Waiting for the server…</p>}
         {uploads && !uploads.enabled && <p>Uploads aren't open on this server.</p>}
         {uploads?.enabled && (
@@ -177,7 +193,7 @@ export default function Courses({ uploads }) {
             <UploadForm
               limits={uploads.limits}
               onCreated={(course) => {
-                keep([{ id: course.id, title: course.title }, ...courses]);
+                keep((list) => [{ id: course.id, title: course.title }, ...list]);
                 setCurrent(course.id);
               }}
             />
