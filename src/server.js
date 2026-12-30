@@ -8,6 +8,7 @@ const { embedText } = require("./local-embed");
 const { loadCourse } = require("./course");
 const { createAnalytics } = require("./analytics/routes");
 const { createStore } = require("./analytics/store");
+const { createCourseRoutes } = require("./courses/routes");
 
 const MAX_MESSAGE_CHARS = 2000;
 
@@ -35,6 +36,29 @@ function readChatRequest(req, res) {
   return { message, history: cleanHistory };
 }
 
+// Sends one chat turn as server-sent events. `run` is given the emitter and
+// returns the finished result.
+async function streamTurn(res, run) {
+  res.set({
+    "Content-Type": "text/event-stream",
+    // no-transform and X-Accel-Buffering ask any proxy in between not to
+    // compress or hold back the stream.
+    "Cache-Control": "no-cache, no-transform",
+    "X-Accel-Buffering": "no",
+  });
+  res.flushHeaders();
+  const send = (event) => res.write(`data: ${JSON.stringify(event)}\n\n`);
+
+  try {
+    const result = await run(send);
+    send({ type: "done", ...result });
+  } catch (err) {
+    console.error("[chat stream] error:", err);
+    send({ type: "error", error: "Something went wrong answering that." });
+  }
+  res.end();
+}
+
 // `chat` is passed through to handleChat, so scripts/fake-server.js can run
 // these routes against a fake LLM and vector store.
 function analyticsFromEnv() {
@@ -45,7 +69,13 @@ function analyticsFromEnv() {
   };
 }
 
-function createApp({ chat = {}, course = loadCourse, analytics = analyticsFromEnv() } = {}) {
+function createApp({
+  chat = {},
+  course = loadCourse,
+  analytics = analyticsFromEnv(),
+  // Public uploads spend the owner's quota and memory, so they are opt-in.
+  uploads = { enabled: process.env.COURSE_UPLOADS === "true" },
+} = {}) {
   const app = express();
   // Single proxy (Render) in front of the app, so per-IP limiting sees the
   // real client IP instead of the proxy's. Must be a number, never `true`.
@@ -55,8 +85,6 @@ function createApp({ chat = {}, course = loadCourse, analytics = analyticsFromEn
       origin: process.env.FRONTEND_URL || "http://localhost:5173",
     })
   );
-  // Express already defaults to 100kb; stated explicitly so the cap is visible.
-  app.use(express.json({ limit: "100kb" }));
 
   // One visitor looping burns ~5 Gemini calls per question against a 500/day
   // free quota, so both limiters return the same friendly shape the frontend
@@ -79,6 +107,14 @@ function createApp({ chat = {}, course = loadCourse, analytics = analyticsFromEn
     keyGenerator: () => "global-chat",
     message: { error: "Daily question budget reached — try again tomorrow." },
   });
+
+  // Before the small body cap below, because an upload needs a larger one.
+  // Course chats share the same two limiters as the main one.
+  app.use(
+    createCourseRoutes({ ...uploads, llm: chat.llm, limiters: [chatLimiter, dailyLimiter], readChatRequest, streamTurn })
+  );
+  // Express already defaults to 100kb; stated explicitly so the cap is visible.
+  app.use(express.json({ limit: "100kb" }));
 
   const { router, record } = createAnalytics(analytics);
   app.use(router);
@@ -103,25 +139,10 @@ function createApp({ chat = {}, course = loadCourse, analytics = analyticsFromEn
   app.post("/chat/stream", chatLimiter, dailyLimiter, async (req, res) => {
     const request = readChatRequest(req, res);
     if (!request) return;
-
-    res.set({
-      "Content-Type": "text/event-stream",
-      // no-transform and X-Accel-Buffering ask any proxy in between not to
-      // compress or hold back the stream.
-      "Cache-Control": "no-cache, no-transform",
-      "X-Accel-Buffering": "no",
+    await streamTurn(res, async (emit) => {
+      const result = await handleChat(request.message, request.history, { ...chat, emit });
+      return { ...result, answerId: record(request.message, result) };
     });
-    res.flushHeaders();
-    const send = (event) => res.write(`data: ${JSON.stringify(event)}\n\n`);
-
-    try {
-      const result = await handleChat(request.message, request.history, { ...chat, emit: send });
-      send({ type: "done", ...result, answerId: record(request.message, result) });
-    } catch (err) {
-      console.error("[/chat/stream] error:", err);
-      send({ type: "error", error: "Something went wrong answering that." });
-    }
-    res.end();
   });
 
   // Title, starter questions and lesson lengths. Cached after the first load.

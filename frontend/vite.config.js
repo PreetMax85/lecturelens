@@ -11,6 +11,8 @@ export default defineConfig({
       "/feedback": "http://localhost:3001",
       "/opened": "http://localhost:3001",
       "/creator/": "http://localhost:3001",
+      "/uploads": "http://localhost:3001",
+      "/courses": "http://localhost:3001",
     },
   },
 });

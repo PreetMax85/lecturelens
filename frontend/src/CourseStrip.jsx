@@ -35,7 +35,7 @@ export default function CourseStrip({ lessons, moments, active, onOpen, waiting 
   return (
     <div className="strip">
       <p className="strip-total">
-        {lessons.length} lessons, {duration(total)}
+        {lessons.length} {lessons.length === 1 ? "lesson" : "lessons"}, {duration(total)}
         {moments.length > 0 && <strong> · {moments.length} cited</strong>}
       </p>
       <div className="reel" ref={reelRef}>

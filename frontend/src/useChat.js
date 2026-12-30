@@ -20,7 +20,7 @@ function load(storageKey) {
 
 // One conversation: the messages, sending, stopping and retrying. A reply is
 // added straight away, marked pending, and filled in as the stream arrives.
-export function useChat({ storageKey }) {
+export function useChat({ storageKey, path = "/chat/stream" }) {
   const [messages, setMessages] = useState(() => load(storageKey));
   const abortRef = useRef(null);
   const busy = messages.some((m) => m.pending);
@@ -57,7 +57,7 @@ export function useChat({ storageKey }) {
     let finished = false;
     try {
       await streamChat(
-        "/chat/stream",
+        path,
         { message: question, history },
         (event) => {
           if (event.type === "sources") {

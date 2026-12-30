@@ -1135,3 +1135,89 @@ a.button {
     display: none;
   }
 }
+
+/* ---- Your courses ---- */
+
+.courses main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 32px 20px 72px;
+}
+
+.courses h1 {
+  font-size: clamp(28px, 4vw, 40px);
+}
+
+.courses h2 {
+  margin-top: 32px;
+}
+
+.courses h4 {
+  margin: 12px 0 4px;
+}
+
+.courses progress {
+  width: 100%;
+  accent-color: var(--act);
+}
+
+.upload {
+  display: grid;
+  gap: 16px;
+}
+
+.upload label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.upload input {
+  font: inherit;
+  color: inherit;
+  font-weight: 400;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.upload input[type="text"] {
+  padding: 8px 12px;
+  border: 1px solid var(--control-line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.upload p {
+  margin: 0;
+}
+
+.upload-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.upload-actions .primary {
+  padding: 9px 18px;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.course-list {
+  list-style: none;
+  padding: 0;
+}
+
+.course-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}

@@ -257,4 +257,4 @@ async function answerQuestion(userMessage, history = [], { llm = generate, trace
   return answerFromResults(userMessage, history, results, { llm, trace });
 }
 
-module.exports = { answerQuestion, answerFromResults, retrieve, toSources, hydeRequest };
+module.exports = { answerQuestion, answerFromResults, retrieve, toSources, hydeRequest, condenseQuery };

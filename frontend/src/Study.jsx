@@ -7,7 +7,6 @@ import SourcePanel from "./SourcePanel.jsx";
 import { ThemeToggle } from "./theme.jsx";
 import { citedMoments } from "./timeline.js";
 import { post } from "./api.js";
-import { useCourse } from "./useCourse.js";
 
 // Progress for screen readers. A failed reply is its own alert.
 function announcement(last) {
@@ -16,9 +15,8 @@ function announcement(last) {
   return last.stopped ? "Answer stopped." : "Answer ready.";
 }
 
-export default function Study({ serverStatus, chat }) {
+export default function Study({ serverStatus, chat, course, uploaded }) {
   const { messages, busy, send, retry, stop, clear, rate } = chat;
-  const course = useCourse(serverStatus);
   const [input, setInput] = useState("");
   const [source, setSource] = useState(null);
   const [outlineOpen, setOutlineOpen] = useState(false);
@@ -102,8 +100,8 @@ export default function Study({ serverStatus, chat }) {
           >
             Lessons
           </button>
-          <a className="topbar-link" href="#/creator">
-            For creators
+          <a className="topbar-link" href={uploaded ? "#/courses" : "#/creator"}>
+            {uploaded ? "Your courses" : "For creators"}
           </a>
           {messages.length > 0 && (
             <button
