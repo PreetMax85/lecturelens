@@ -13,6 +13,8 @@ const FALLBACK = {
   lessons: [],
 };
 
+const RETRY_MS = 5000;
+
 export function useCourse(serverStatus) {
   const [course, setCourse] = useState(FALLBACK);
   const [failed, setFailed] = useState(false);
@@ -20,12 +22,24 @@ export function useCourse(serverStatus) {
   useEffect(() => {
     if (serverStatus !== "ready") return;
     let cancelled = false;
-    fetch(`${API_BASE}/course`)
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
-      .then((data) => !cancelled && setCourse(data))
-      .catch(() => !cancelled && setFailed(true));
+    let timer;
+    const load = (triesLeft) =>
+      fetch(`${API_BASE}/course`)
+        .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+        .then((data) => {
+          if (cancelled) return;
+          setCourse(data);
+          setFailed(false);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setFailed(true);
+          if (triesLeft) timer = setTimeout(load, RETRY_MS, triesLeft - 1);
+        });
+    load(3);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, [serverStatus]);
 

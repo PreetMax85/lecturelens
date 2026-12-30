@@ -6,24 +6,34 @@ import { inLesson, percent, duration } from "./timeline.js";
 // lesson it falls. `inline` shows it as part of the page (the landing
 // example), without taking focus or offering to close.
 export default function SourcePanel({ source, lessons = [], onClose, inline }) {
+  const panelRef = useRef(null);
   const closeRef = useRef(null);
   const openerRef = useRef(null);
+  const shownRef = useRef(source);
   const open = Boolean(source) && !inline;
 
-  // Focus moves into the panel when it opens and back to the citation after.
+  // Focus moves into the panel, and Close hands it back to whatever last
+  // opened a source.
   useEffect(() => {
     if (!open) return;
-    openerRef.current = document.activeElement;
-    return () => openerRef.current?.focus?.();
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    closeRef.current?.focus();
+    if (!panelRef.current.contains(document.activeElement)) openerRef.current = document.activeElement;
+    closeRef.current.focus();
     const onKey = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, source, onClose]);
+
+  useEffect(() => {
+    if (!open) return;
+    return () => openerRef.current?.focus?.();
+  }, [open]);
+
+  // On the landing page the panel can be below the fold when it changes.
+  useEffect(() => {
+    if (!inline || shownRef.current === source) return;
+    shownRef.current = source;
+    panelRef.current.scrollIntoView({ block: "nearest" });
+  }, [inline, source]);
 
   if (!source) {
     return (
@@ -38,6 +48,8 @@ export default function SourcePanel({ source, lessons = [], onClose, inline }) {
 
   return (
     <aside
+      ref={panelRef}
+      aria-live={inline ? "polite" : undefined}
       className="source-panel"
       role={inline ? undefined : "dialog"}
       aria-labelledby="source-title"

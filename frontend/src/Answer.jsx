@@ -77,7 +77,7 @@ function Link({ href, children }) {
       onClick={() => onOpenSource(source)}
       aria-label={`${unverified ? "Unverified citation" : "Source"}: ${citation.module}, ${citation.lesson}, ${citation.timestamp}`}
     >
-      {citation.first && <span className="cite-lesson">{citation.lesson}</span>}
+      {citation.first && <span>{citation.lesson}</span>}
       <span className="cite-time">{citation.timestamp}</span>
       {unverified && <span aria-hidden="true">?</span>}
     </button>

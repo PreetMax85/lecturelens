@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Answer from "./Answer.jsx";
 import Brand from "./Brand.jsx";
 import CourseStrip from "./CourseStrip.jsx";
@@ -10,7 +10,6 @@ import example from "./example.json";
 // reads the same whether or not the server is awake.
 export default function Landing() {
   const [source, setSource] = useState({ ...example.sources[0], verified: true });
-  const moments = useMemo(() => example.sources, []);
 
   return (
     <div className="landing">
@@ -48,7 +47,7 @@ export default function Landing() {
             From a short sample course on how the web works, written for this project. Press a timestamp.
           </p>
           <div className="example-frame">
-            <CourseStrip lessons={example.lessons} moments={moments} active={source} onOpen={setSource} />
+            <CourseStrip lessons={example.lessons} moments={example.sources} active={source} onOpen={setSource} />
             <div className="example-body">
               <div>
                 <h3 className="question">{example.question}</h3>

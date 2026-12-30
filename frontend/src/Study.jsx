@@ -6,7 +6,6 @@ import Reply from "./Reply.jsx";
 import SourcePanel from "./SourcePanel.jsx";
 import { ThemeToggle } from "./theme.jsx";
 import { citedMoments } from "./timeline.js";
-import { useChat } from "./useChat.js";
 import { useCourse } from "./useCourse.js";
 
 // Progress for screen readers. A failed reply is its own alert.
@@ -16,8 +15,8 @@ function announcement(last) {
   return last.stopped ? "Answer stopped." : "Answer ready.";
 }
 
-export default function Study({ serverStatus }) {
-  const { messages, busy, send, retry, stop, clear } = useChat({ storageKey: "lecturelens_chat_history" });
+export default function Study({ serverStatus, chat }) {
+  const { messages, busy, send, retry, stop, clear } = chat;
   const course = useCourse(serverStatus);
   const [input, setInput] = useState("");
   const [source, setSource] = useState(null);
@@ -30,17 +29,24 @@ export default function Study({ serverStatus }) {
   const closeSource = useCallback(() => setSource(null), []);
   const moments = useMemo(() => citedMoments(messages), [messages]);
 
+  const countRef = useRef(0);
   useEffect(() => {
-    // Follow a streaming answer only if the reader is already at the bottom,
-    // so scrolling up to reread is not undone by the next words.
+    // Follow a new question, and otherwise only a reader who is already at the
+    // bottom, so scrolling up to reread is not undone.
     const list = listRef.current;
+    const added = messages.length !== countRef.current;
+    countRef.current = messages.length;
     const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 150;
-    if (messages.length && (!busy || nearBottom)) bottomRef.current?.scrollIntoView({ block: "end" });
-  }, [messages, busy]);
+    if (messages.length && (added || nearBottom)) bottomRef.current?.scrollIntoView({ block: "end" });
+  }, [messages]);
 
-  // As a drawer, the outline takes focus when it opens.
+  // As a drawer, the outline takes focus when it opens and closes on Escape.
   useEffect(() => {
-    if (outlineOpen) outlineCloseRef.current?.focus();
+    if (!outlineOpen) return;
+    outlineCloseRef.current?.focus();
+    const onKey = (e) => e.key === "Escape" && closeOutline();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [outlineOpen]);
 
   function submit() {
@@ -55,7 +61,12 @@ export default function Study({ serverStatus }) {
   }
 
   function pickLesson(lesson) {
-    setInput(`What does the lesson “${lesson.lesson}” cover?`);
+    // A question already being typed is kept, and pointed at the lesson.
+    setInput((draft) =>
+      draft.trim()
+        ? `${draft.trimEnd()} (in the lesson “${lesson.lesson}”)`
+        : `What does the lesson “${lesson.lesson}” cover?`
+    );
     setOutlineOpen(false);
     inputRef.current?.focus();
   }
@@ -89,6 +100,7 @@ export default function Study({ serverStatus }) {
               onClick={() => {
                 clear();
                 setSource(null);
+                inputRef.current.focus();
               }}
             >
               Clear
@@ -104,7 +116,11 @@ export default function Study({ serverStatus }) {
         <nav
           className={outlineOpen ? "outline-pane open" : "outline-pane"}
           aria-label="Course outline"
-          onKeyDown={(e) => e.key === "Escape" && closeOutline()}
+          // Tabbing or clicking out of the drawer closes it.
+          onBlur={(e) => {
+            const to = e.relatedTarget;
+            if (to && to !== outlineButtonRef.current && !e.currentTarget.contains(to)) setOutlineOpen(false);
+          }}
         >
           <div className="outline-head">
             <h2>Lessons</h2>
@@ -168,13 +184,7 @@ export default function Study({ serverStatus }) {
             <div ref={bottomRef} />
           </div>
 
-          <form
-            className="composer"
-            onSubmit={(e) => {
-              e.preventDefault();
-              submit();
-            }}
-          >
+          <div className="composer">
             <textarea
               ref={inputRef}
               value={input}
@@ -201,7 +211,7 @@ export default function Study({ serverStatus }) {
                 Ask
               </button>
             )}
-          </form>
+          </div>
         </main>
 
         <SourcePanel source={source} lessons={course.lessons} onClose={closeSource} />

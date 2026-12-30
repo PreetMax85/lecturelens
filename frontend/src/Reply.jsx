@@ -63,7 +63,7 @@ export default function Reply({ message, waking, onOpenSource, onRetry }) {
 
   if (failed) {
     return (
-      <div className={limited ? "notice notice-limit" : "notice notice-error"} role="alert">
+      <div className={limited ? "notice notice-limit" : "notice"} role="alert">
         <p>
           <strong>{limited ? "Question limit reached. " : "That didn't work. "}</strong>
           {content}
