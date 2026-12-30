@@ -81,5 +81,20 @@ const course = async () => ({
 
 // The dashboard key for local work only: "demo".
 const analytics = { store: createStore(), creatorToken: "demo", storeQuestions: true };
-app.use(createApp({ chat: { llm, retrieve }, course, analytics }));
+// Uploads are on here, with a stand-in embedder: each word adds to one of 256
+// slots, so passages sharing words with a question score highest.
+const embed = async (text) => {
+  const vector = new Array(256).fill(0);
+  for (const word of words(text)) {
+    if (!COMMON.has(word)) vector[[...word].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 256, 7)] += 1;
+  }
+  const length = Math.hypot(...vector) || 1;
+  return vector.map((v) => v / length);
+};
+const embedBatch = async (texts) => {
+  await sleep(DELTA_MS * 10);
+  return Promise.all(texts.map(embed));
+};
+const uploads = { enabled: true, embed, embedBatch };
+app.use(createApp({ chat: { llm, retrieve }, course, analytics, uploads }));
 start(app);

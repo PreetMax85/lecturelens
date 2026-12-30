@@ -23,10 +23,10 @@ const BLOCKED_ANSWER =
 async function handleChat(
   message,
   history = [],
-  { llm = generate, trace = NOOP_TRACE, emit = () => {}, retrieve = retrieveExcerpts } = {}
+  { llm = generate, trace = NOOP_TRACE, emit = () => {}, retrieve = retrieveExcerpts, guard = checkGuardrail } = {}
 ) {
   let rejected = false;
-  const verdict = checkGuardrail(message, history, { llm, trace }).then((allowed) => {
+  const verdict = guard(message, history, { llm, trace }).then((allowed) => {
     if (!allowed) rejected = true;
     return allowed;
   });

@@ -8,7 +8,7 @@ import example from "./example.json";
 
 // The front door. Everything here runs in the browser from example.json, so it
 // reads the same whether or not the server is awake.
-export default function Landing() {
+export default function Landing({ uploadsOpen }) {
   const [source, setSource] = useState({ ...example.sources[0], verified: true });
 
   return (
@@ -16,6 +16,7 @@ export default function Landing() {
       <header className="topbar">
         <Brand />
         <div className="topbar-actions">
+          {uploadsOpen && <a href="#/courses">Add your course</a>}
           <a href="#/creator">For creators</a>
           <a href="https://github.com/PreetMax85/lecturelens">Source code</a>
           <ThemeToggle />

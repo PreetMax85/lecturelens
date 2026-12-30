@@ -70,6 +70,10 @@ npm start                      # backend on :3001
 cd frontend && npm run dev     # frontend on :5173
 ```
 
+Uploading your own course from the browser is off by default. Set
+`COURSE_UPLOADS=true` on the backend to open `#/courses`. Uploaded courses are
+held in memory, separate from the main course, and are lost on restart.
+
 No keys yet? `npm run dev:fake` runs the same backend routes on a fake LLM and
 vector store over the small sample course in `sample-course/`. The landing page
 needs no backend at all.

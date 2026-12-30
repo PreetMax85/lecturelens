@@ -1,14 +1,19 @@
 import { useEffect, useRef, useState } from "react";
+import Courses from "./Courses.jsx";
 import Creator from "./Creator.jsx";
 import Landing from "./Landing.jsx";
 import Study from "./Study.jsx";
+import UploadedCourse from "./UploadedCourse.jsx";
 import { useChat } from "./useChat.js";
+import { useCourse } from "./useCourse.js";
+import { request } from "./courses.js";
 import { useServerStatus } from "./useServerStatus.js";
 
 const TITLES = {
   "": "LectureLens: ask a course, land on the minute",
   "#/study": "Study · LectureLens",
   "#/creator": "For creators · LectureLens",
+  "#/courses": "Your courses · LectureLens",
 };
 
 // Pages live in the address after "#", which needs no server-side routing.
@@ -25,13 +30,30 @@ function useRoute() {
   return route;
 }
 
+// Whether this server takes uploads, once it is awake enough to say.
+function useUploads(serverStatus) {
+  const [uploads, setUploads] = useState(null);
+  useEffect(() => {
+    if (serverStatus === "ready") request("/uploads").then(setUploads, () => setUploads({ enabled: false }));
+  }, [serverStatus]);
+  return uploads;
+}
+
 export default function App() {
   const route = useRoute();
   // Asked here so the server starts waking while the landing page is read.
   const serverStatus = useServerStatus();
   // Held here so leaving the workspace mid-answer doesn't lose it.
   const chat = useChat({ storageKey: "lecturelens_chat_history" });
-  const title = TITLES[route] || TITLES[""];
+  const course = useCourse(serverStatus);
+  const uploads = useUploads(serverStatus);
+
+  // The last uploaded course opened, kept mounted so its chat carries on.
+  const [courseId, setCourseId] = useState(null);
+  const inRoute = route.match(/^#\/course\/([\w-]+)$/)?.[1];
+  if (inRoute && inRoute !== courseId) setCourseId(inRoute);
+
+  const title = inRoute ? TITLES["#/study"] : TITLES[route] || TITLES[""];
 
   // A new page gets its own tab title, and the keyboard starts at its top.
   const shown = useRef(route);
@@ -42,6 +64,20 @@ export default function App() {
     document.querySelector(".brand")?.focus();
   }, [route, title]);
 
-  if (route === "#/study") return <Study serverStatus={serverStatus} chat={chat} />;
-  return route === "#/creator" ? <Creator /> : <Landing />;
+  function page() {
+    if (inRoute) return null;
+    if (route === "#/study") return <Study serverStatus={serverStatus} chat={chat} course={course} />;
+    if (route === "#/creator") return <Creator />;
+    if (route === "#/courses") return <Courses uploads={uploads} />;
+    return <Landing uploadsOpen={uploads?.enabled} />;
+  }
+
+  return (
+    <>
+      {page()}
+      {courseId && (
+        <UploadedCourse key={courseId} id={courseId} visible={courseId === inRoute} serverStatus={serverStatus} />
+      )}
+    </>
+  );
 }
