@@ -3,9 +3,14 @@
 const { scrollPayloads } = require("./qdrant");
 const { buildOutline, cachedOutline } = require("./outline");
 
-const loadLessons = cachedOutline(async () =>
-  buildOutline((await scrollPayloads()).map((point) => point.payload))
-);
+// Read once: the outline and the quizzes are both made from it.
+const loadPayloads = cachedOutline(async () => (await scrollPayloads()).map((point) => point.payload));
+
+async function lessonChunks(module, lesson) {
+  return (await loadPayloads())
+    .filter((p) => p.module === module && p.lesson === lesson)
+    .sort((a, b) => a.start - b.start);
+}
 
 async function loadCourse() {
   return {
@@ -16,8 +21,8 @@ async function loadCourse() {
       "Where is Google sign-in set up?",
       "How do I keep data on the phone?",
     ],
-    lessons: await loadLessons(),
+    lessons: buildOutline(await loadPayloads()),
   };
 }
 
-module.exports = { loadCourse };
+module.exports = { loadCourse, lessonChunks };

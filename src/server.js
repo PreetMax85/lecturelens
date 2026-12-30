@@ -5,7 +5,9 @@ const { rateLimit } = require("express-rate-limit");
 
 const { handleChat } = require("./chat");
 const { embedText } = require("./local-embed");
-const { loadCourse } = require("./course");
+const mainCourse = require("./course");
+const { buildQuiz } = require("./quiz");
+const { generate } = require("./gemini");
 const { createAnalytics } = require("./analytics/routes");
 const { createStore } = require("./analytics/store");
 const { createCourseRoutes } = require("./courses/routes");
@@ -71,7 +73,8 @@ function analyticsFromEnv() {
 
 function createApp({
   chat = {},
-  course = loadCourse,
+  course = mainCourse.loadCourse,
+  lessonChunks = mainCourse.lessonChunks,
   analytics = analyticsFromEnv(),
   // Public uploads spend the owner's quota and memory, so they are opt-in.
   uploads = { enabled: process.env.COURSE_UPLOADS === "true" },
@@ -143,6 +146,38 @@ function createApp({
       const result = await handleChat(request.message, request.history, { ...chat, emit });
       return { ...result, answerId: record(request.message, result) };
     });
+  });
+
+  // One quiz per lesson, kept once written. Held as a promise, chunk load and
+  // all, so students asking together make one model call.
+  const quizzes = new Map();
+  const quizKey = (req) => JSON.stringify([req.body?.module, req.body?.lesson]);
+  // The chat limits protect the model quota, so only writing a quiz counts
+  // against them. Serving a kept one costs nothing.
+  const unlessKept = (limiter) => (req, res, next) =>
+    quizzes.has(quizKey(req)) ? next() : limiter(req, res, next);
+
+  async function writeQuiz({ module, lesson }) {
+    const chunks = await lessonChunks(module, lesson);
+    return chunks.length ? buildQuiz(chunks, chat.llm || generate) : null;
+  }
+
+  app.post("/quiz", unlessKept(chatLimiter), unlessKept(dailyLimiter), async (req, res) => {
+    const key = quizKey(req);
+    if (!quizzes.has(key)) {
+      const written = writeQuiz(req.body ?? {});
+      quizzes.set(key, written);
+      // Neither a failure nor a missing lesson is kept.
+      written.then((q) => q || quizzes.delete(key), () => quizzes.delete(key));
+    }
+    try {
+      const questions = await quizzes.get(key);
+      if (!questions) return res.status(404).json({ error: "That lesson isn't in the course." });
+      res.json({ questions });
+    } catch (err) {
+      console.error("[/quiz] error:", err.message);
+      res.status(500).json({ error: "Couldn't write a quiz for this lesson. Try again." });
+    }
   });
 
   // Title, starter questions and lesson lengths. Cached after the first load.
