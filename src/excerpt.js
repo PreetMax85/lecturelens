@@ -8,7 +8,8 @@ const MAX_SHARE = 0.6;
 function excerptOf(text = "") {
   const clean = text.replace(/\s+/g, " ").trim();
   if (!clean) return "";
-  const limit = Math.min(MAX_CHARS, Math.floor(clean.length * MAX_SHARE));
+  // one character of the cap is left for the ellipsis
+  const limit = Math.min(MAX_CHARS - 1, Math.floor(clean.length * MAX_SHARE));
   const cut = clean.slice(0, limit + 1);
   const lastSpace = cut.lastIndexOf(" ");
   return `${cut.slice(0, lastSpace > 0 ? lastSpace : limit)}…`;

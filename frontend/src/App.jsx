@@ -7,8 +7,15 @@ import { useServerStatus } from "./useServerStatus.js";
 
 const GREETING = "Hi! Ask me anything about the course — what was covered, or when a topic was taught.";
 
+// Progress for screen readers. A failed reply is its own alert.
+function announcement(last) {
+  if (last?.role !== "assistant" || last.failed) return "";
+  if (last.pending) return "Answering…";
+  return last.stopped ? "Answer stopped." : "Answer ready.";
+}
+
 export default function App() {
-  const { messages, busy, send, retry, stop, clear } = useChat({ storageKey: "lecturelens_chat_history_v2" });
+  const { messages, busy, send, retry, stop, clear } = useChat({ storageKey: "lecturelens_chat_history" });
   const [input, setInput] = useState("");
   const [source, setSource] = useState(null);
   const serverStatus = useServerStatus();
@@ -64,6 +71,9 @@ export default function App() {
             Can't reach the server right now. Try refreshing in a minute.
           </div>
         )}
+        <p className="sr-only" role="status">
+          {announcement(messages.at(-1))}
+        </p>
         <div className="chat-messages" ref={listRef}>
           <p className="greeting">{GREETING}</p>
           {messages.map((m, i) =>
@@ -95,11 +105,13 @@ export default function App() {
             rows={1}
           />
           {busy ? (
-            <button type="button" onClick={stop}>
+            // Keyed apart from Ask, and deaf to the second click of a double
+            // click, so asking cannot immediately stop itself.
+            <button key="stop" type="button" onClick={(e) => e.detail < 2 && stop()}>
               Stop
             </button>
           ) : (
-            <button type="button" onClick={submit}>
+            <button key="ask" type="button" onClick={submit}>
               Ask
             </button>
           )}

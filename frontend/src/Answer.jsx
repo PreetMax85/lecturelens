@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { createContext, memo, useContext } from "react";
 import Markdown from "react-markdown";
 import { splitCitations, findSource, sameLesson } from "./citations.js";
 import { closeOpenMarkdown } from "./markdown.js";
@@ -47,48 +47,58 @@ export function citedSource(citation, sources) {
   };
 }
 
+// What a link needs to render, passed through context so that `components`
+// stays the same object on every streamed piece. A new one each time would
+// remount the buttons, losing focus and clicks mid-answer.
+const AnswerContext = createContext(null);
+
+function Link({ href, children }) {
+  const { found, sources, onOpenSource } = useContext(AnswerContext);
+  if (!href?.startsWith("#cite-")) {
+    // An unsafe address arrives emptied, so only its text is kept.
+    if (!href) return children;
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer">
+        {children}
+      </a>
+    );
+  }
+  const citation = found[Number(href.slice(6))];
+  if (!citation) return null;
+  const source = citedSource(citation, sources);
+  // While streaming, the sources are already here, so this holds mid-answer.
+  const unverified = !source.verified && sources.length > 0;
+  return (
+    <button
+      type="button"
+      className={unverified ? "cite cite-unverified" : "cite"}
+      onClick={() => onOpenSource(source)}
+      aria-label={`${unverified ? "Unverified citation" : "Source"}: ${citation.module}, ${citation.lesson}, ${citation.timestamp}`}
+    >
+      {citation.first && <span className="cite-lesson">{citation.lesson}</span>}
+      <span className="cite-time">{citation.timestamp}</span>
+      {unverified && <span aria-hidden="true">?</span>}
+    </button>
+  );
+}
+
+const COMPONENTS = { a: Link };
+
 function Answer({ text, sources, streaming, onOpenSource }) {
   const found = [];
-  const components = {
-    a({ href, children }) {
-      if (!href?.startsWith("#cite-")) {
-        return (
-          <a href={href} target="_blank" rel="noopener noreferrer">
-            {children}
-          </a>
-        );
-      }
-      const citation = found[Number(href.slice(6))];
-      if (!citation) return null;
-      const source = citedSource(citation, sources);
-      // While streaming, the sources are already here, so this holds mid-answer.
-      const unverified = !source.verified && sources.length > 0;
-      return (
-        <button
-          type="button"
-          className={unverified ? "cite cite-unverified" : "cite"}
-          onClick={() => onOpenSource(source)}
-          aria-label={`${unverified ? "Unverified citation" : "Source"}: ${citation.module}, ${citation.lesson}, ${citation.timestamp}`}
-        >
-          {citation.first && <span className="cite-lesson">{citation.lesson}</span>}
-          <span className="cite-time">{citation.timestamp}</span>
-          {unverified && <span aria-hidden="true">?</span>}
-        </button>
-      );
-    },
-  };
-
   return (
     <div className="answer">
-      <Markdown
-        remarkPlugins={[[remarkCitations, { found }]]}
-        components={components}
-        // No raw HTML is ever rendered (react-markdown escapes it). Images are
-        // dropped too: loading one would call whatever address the text names.
-        disallowedElements={["img"]}
-      >
-        {streaming ? closeOpenMarkdown(text) : text}
-      </Markdown>
+      <AnswerContext.Provider value={{ found, sources, onOpenSource }}>
+        <Markdown
+          remarkPlugins={[[remarkCitations, { found }]]}
+          components={COMPONENTS}
+          // No raw HTML is ever rendered (react-markdown escapes it). Images are
+          // dropped too: loading one would call whatever address the text names.
+          disallowedElements={["img"]}
+        >
+          {streaming ? closeOpenMarkdown(text) : text}
+        </Markdown>
+      </AnswerContext.Provider>
     </div>
   );
 }

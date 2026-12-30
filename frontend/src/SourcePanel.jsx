@@ -18,12 +18,13 @@ export default function SourcePanel({ source, onClose }) {
   }, [source, onClose]);
 
   return (
-    <aside className="source-panel" aria-label="Source">
+    <aside className="source-panel" role="dialog" aria-labelledby="source-title" aria-describedby="source-body">
       <button type="button" className="quiet source-close" ref={closeRef} onClick={onClose}>
         Close
       </button>
       <p className="source-module">{source.module}</p>
-      <h2>{source.lesson}</h2>
+      <h2 id="source-title">{source.lesson}</h2>
+      <div id="source-body">
       <p className="source-range">{source.timestamp}</p>
       {source.verified ? (
         source.excerpt ? (
@@ -39,6 +40,7 @@ export default function SourcePanel({ source, onClose }) {
           This citation doesn't match any excerpt the answer was built on. Check the lesson before relying on it.
         </p>
       )}
+      </div>
     </aside>
   );
 }

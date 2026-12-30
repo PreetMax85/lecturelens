@@ -8,7 +8,11 @@ function load(storageKey) {
   try {
     // A reply still streaming when the page closed never finished, so drop it.
     const parsed = JSON.parse(localStorage.getItem(storageKey) || "[]");
-    return Array.isArray(parsed) ? parsed.filter((m) => !m.pending) : [];
+    if (!Array.isArray(parsed)) return [];
+    // Conversations saved by the previous version open with a greeting that
+    // answers no question, so anything before the first question is dropped.
+    const first = parsed.findIndex((m) => m.role === "user");
+    return first < 0 ? [] : parsed.slice(first).filter((m) => !m.pending);
   } catch {
     return [];
   }
@@ -16,7 +20,7 @@ function load(storageKey) {
 
 // One conversation: the messages, sending, stopping and retrying. A reply is
 // added straight away, marked pending, and filled in as the stream arrives.
-export function useChat({ storageKey, path = "/chat/stream" }) {
+export function useChat({ storageKey }) {
   const [messages, setMessages] = useState(() => load(storageKey));
   const abortRef = useRef(null);
   const busy = messages.some((m) => m.pending);
@@ -33,7 +37,7 @@ export function useChat({ storageKey, path = "/chat/stream" }) {
 
   async function send(text, previous = messages) {
     const question = text.trim();
-    if (!question || busy) return false;
+    if (!question || busy) return;
 
     const history = chatHistory(previous);
     const id = `${Date.now()}`;
@@ -53,7 +57,7 @@ export function useChat({ storageKey, path = "/chat/stream" }) {
     let finished = false;
     try {
       await streamChat(
-        path,
+        "/chat/stream",
         { message: question, history },
         (event) => {
           if (event.type === "sources") {
@@ -68,7 +72,6 @@ export function useChat({ storageKey, path = "/chat/stream" }) {
               content: event.answer,
               sources: event.sources || [],
               unverified: event.citationCheck?.unverified || [],
-              blocked: event.blocked,
             });
           } else if (event.type === "error") {
             finished = true;
@@ -81,13 +84,12 @@ export function useChat({ storageKey, path = "/chat/stream" }) {
       );
       if (!finished) throw new Error("stream ended without a result");
     } catch (err) {
-      if (finished) return true;
+      if (finished) return;
       if (controller.signal.aborted) settle({ stopped: true });
       // fetch rejects with a TypeError when the request never got through.
       else if (err instanceof TypeError) fail("Couldn't reach the server.");
       else fail(err.serverMessage || FAILED, err.status === 429);
     }
-    return true;
   }
 
   // Asks the last question again, in place of the reply that didn't finish.
